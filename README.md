@@ -2,6 +2,8 @@
 
 ![Python](https://img.shields.io/badge/Python-3.12%2B-blue?style=flat-square) ![Platform](https://img.shields.io/badge/Platform-Windows-brightgreen?style=flat-square) ![License](https://img.shields.io/badge/License-MIT-yellow?style=flat-square) [![VibeCode](https://img.shields.io/badge/VibeCode-detected-ff69b4?style=flat-square)](./VIBECODE.md)
 
+Languages: **Tiếng Việt** · [English](./README.en.md)
+
 Lô anh em. Đây là repo cầu nối điều khiển **Google Antigravity 2.0 Desktop** trên Windows thông qua **Telegram Bot**, chạy bằng Chrome DevTools Protocol ngay trên `127.0.0.1:9222`.
 
 Nói thẳng cho dễ hình dung: anh em cứ khóa màn hình laptop bằng `Win + L`, đi pha cà phê, nằm dài trên giường hay ra ngoài hít khí trời, còn mọi thứ trên Antigravity vẫn nằm gọn trong điện thoại. Từ gửi prompt, đọc câu trả lời dài, chụp ảnh màn hình, chuyển Project, nhảy sang đúng đoạn chat, đổi Model và Thinking Effort, cho tới cái quan trọng nhất: **nhận thông báo và bấm duyệt quyền cho Agent chạy tiếp** mà không phải lết về bàn phím.
