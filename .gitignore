@@ -20,6 +20,10 @@ _remote_uploads/
 .telegravity_bot.log
 .telegravity_toggle.ps1
 .telegravity_toggle.log
+.bamallow_bot.pid
+.bamallow_bot.log
+.bamallow_toggle.ps1
+.bamallow_toggle.log
 
 # Internal dev docs & agent rules
 DESIGN.md

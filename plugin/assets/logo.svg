@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="BamAllow - Allow? Sure. not Turbo thanks">
+  <rect x="4" y="4" width="120" height="120" rx="26" fill="#ffffff" stroke="#18181b" stroke-width="4" />
+  <g fill="none" stroke="#111827" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M22 48 L33 20 L43 47" />
+    <path d="M26 39 Q33 37 40 38" />
+    <path d="M51 19 L50 47" />
+    <path d="M59 20 L58 47" />
+    <path d="M73 32 C65 32 62 41 67 46 C73 50 80 44 78 36 C77 33 75 32 73 32" />
+    <path d="M85 33 L87 46 Q91 47 93 38 Q95 47 100 45 L102 32" />
+    <path d="M108 26 C108 19 118 19 118 26 C118 31 112 32 112 37" />
+    <circle cx="112" cy="46" r="2.2" fill="#16a34a" stroke="none" />
+  </g>
+  <g fill="none" stroke="#16a34a" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M35 61 C26 57 22 67 30 70 C38 73 36 82 25 80" />
+    <path d="M44 65 L44 76 C45 81 52 80 55 73 L55 65 L55 79" />
+    <path d="M64 66 L64 79 M64 71 C66 65 71 65 74 67" />
+    <path d="M80 73 L93 72 C92 64 81 63 80 72 C79 80 88 82 94 77" />
+    <circle cx="101" cy="79" r="2.1" fill="#16a34a" stroke="none" />
+  </g>
+  <text x="64" y="102" text-anchor="middle" font-family="'Segoe Print', 'Comic Sans MS', 'Marker Felt', cursive, sans-serif" font-size="11.5" font-weight="700" fill="#52525b">not Turbo thanks</text>
+  <path d="M26 108 Q64 111 102 107" fill="none" stroke="#16a34a" stroke-width="2" stroke-linecap="round" opacity="0.55" />
+</svg>

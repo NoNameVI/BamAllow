@@ -14,10 +14,10 @@ from typing import Any
 
 from agy_remote.config import Settings
 
-PID_FILENAME = ".telegravity_bot.pid"
-BOT_LOG_FILENAME = ".telegravity_bot.log"
-TOGGLE_SCRIPT_FILENAME = ".telegravity_toggle.ps1"
-TOGGLE_LOG_FILENAME = ".telegravity_toggle.log"
+PID_FILENAME = ".bamallow_bot.pid"
+BOT_LOG_FILENAME = ".bamallow_bot.log"
+TOGGLE_SCRIPT_FILENAME = ".bamallow_toggle.ps1"
+TOGGLE_LOG_FILENAME = ".bamallow_toggle.log"
 
 
 def classify_cdp_targets(
@@ -362,7 +362,7 @@ def install_antigravity_plugin(
 ) -> Path:
     src_dir = project_root / "plugin"
     target_root = plugins_dir or (Path.home() / ".gemini" / "config" / "plugins")
-    dest = target_root / "telegravity"
+    dest = target_root / "bamallow"
     dest.mkdir(parents=True, exist_ok=True)
 
     for filename in ("plugin.json", "app.html"):
@@ -370,6 +370,12 @@ def install_antigravity_plugin(
         if not src_file.is_file():
             raise FileNotFoundError(f"Missing plugin asset: {src_file}")
         shutil.copy2(src_file, dest / filename)
+
+    logo_src = src_dir / "assets" / "logo.svg"
+    if logo_src.is_file():
+        logo_dest = dest / "assets"
+        logo_dest.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(logo_src, logo_dest / "logo.svg")
 
     py_exe = project_root / ".venv" / "Scripts" / "python.exe"
     mcp_config = {

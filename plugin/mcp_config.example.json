@@ -1,12 +1,12 @@
 {
   "mcpServers": {
     "control": {
-      "command": "C:\\path\\to\\TELEGRAVITY\\.venv\\Scripts\\python.exe",
+      "command": "C:\\path\\to\\BamAllow\\.venv\\Scripts\\python.exe",
       "args": [
         "-m",
         "agy_remote.mcp_app",
         "--project-root",
-        "C:\\path\\to\\TELEGRAVITY",
+        "C:\\path\\to\\BamAllow",
         "--html-path",
         "${PLUGIN_ROOT}/app.html"
       ]

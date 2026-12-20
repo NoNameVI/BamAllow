@@ -1,4 +1,4 @@
-# TELEGRAVITY - Bấm Allow cho Agent từ trên giường qua Telegram
+# BamAllow - Bấm Allow cho Agent từ trên giường qua Telegram
 
 Lô anh em. Đây là repo cầu nối điều khiển **Google Antigravity 2.0 Desktop** trên Windows thông qua **Telegram Bot**, chạy bằng Chrome DevTools Protocol ngay trên `127.0.0.1:9222`.
 
@@ -40,7 +40,7 @@ Hoặc thực tế hơn: đời còn đầy việc phải làm, hơi đâu mà n
 Sao chép prompt bên dưới và dán cho thằng đệ Phi Trọng Lực của bạn:
 
 ```text
-Hãy giúp tôi cài đặt plugin TELEGRAVITY vào app hiện tại nhé. Link repo github: https://github.com/NoNameVI/TELEGRAVITY
+Hãy giúp tôi cài đặt plugin BamAllow vào app hiện tại nhé. Link repo github: https://github.com/NoNameVI/BamAllow
 ```
 
 Hoặc tự cài thủ công trong 2 bước bên dưới:
@@ -51,8 +51,8 @@ Hoặc tự cài thủ công trong 2 bước bên dưới:
 
 ### Bước 2: Clone về và chạy luôn
 ```powershell
-git clone https://github.com/NoNameVI/TELEGRAVITY.git
-cd TELEGRAVITY
+git clone https://github.com/NoNameVI/BamAllow.git
+cd BamAllow
 .\start_remote.ps1
 ```
 Anh em lười gõ lệnh thì cứ double-click thẳng `start_remote.bat`.
@@ -69,7 +69,7 @@ uv run agy-remote setup
 
 ## Nút gạt ON / OFF ngay trong Antigravity
 
-Khi bạn chạy `.\start_remote.ps1` lần đầu hoặc `uv run agy-remote setup`, trình thiết lập sẽ **tự cài luôn plugin TELEGRAVITY** vào Antigravity mà không cần chép file hay sửa JSON bằng tay. Bạn chỉ cần mở mục **Plugins** trong Antigravity để bật **TELEGRAVITY**, sau đó bấm vào mục **TELEGRAVITY** ở sidebar trái.
+Khi bạn chạy `.\start_remote.ps1` lần đầu hoặc `uv run agy-remote setup`, trình thiết lập sẽ **tự cài luôn plugin BamAllow** vào Antigravity mà không cần chép file hay sửa JSON bằng tay. Bạn chỉ cần mở mục **Plugins** trong Antigravity để bật **BamAllow**, sau đó bấm vào mục **BamAllow** ở sidebar trái.
 
 - **Bấm ON:** Tự đóng và mở lại Antigravity kèm cổng CDP, đồng thời chạy ngầm Bot Telegram.
 - **Bấm OFF:** Diệt sạch cây tiến trình Bot và mở lại Antigravity bản sạch không mở cổng.

@@ -1,6 +1,7 @@
 {
-  "name": "telegravity",
-  "displayName": "TELEGRAVITY",
-  "description": "ON/OFF switch for Antigravity CDP port and TELEGRAVITY Telegram remote bot.",
-  "version": "1.0.0"
+  "name": "bamallow",
+  "displayName": "BamAllow",
+  "description": "ON/OFF switch for Antigravity CDP port and BamAllow Telegram remote bot.",
+  "version": "1.0.0",
+  "logo": "assets/logo.svg"
 }

@@ -8,35 +8,35 @@ from typing import Any
 
 from agy_remote.plugin_control import get_plugin_status, trigger_toggle
 
-APP_URI = "ui://telegravity/app.html"
+APP_URI = "ui://bamallow/app.html"
 RESOURCE_MIME = "text/html;profile=mcp-app"
 
 TOOLS: list[dict[str, Any]] = [
     {
-        "name": "open_telegravity",
-        "title": "TELEGRAVITY",
-        "description": "Open the TELEGRAVITY ON/OFF control panel for Antigravity CDP and Telegram remote bot.",
+        "name": "open_bamallow",
+        "title": "BamAllow",
+        "description": "Open the BamAllow ON/OFF control panel for Antigravity CDP and Telegram remote bot.",
         "inputSchema": {"type": "object", "properties": {}},
         "_meta": {
             "ui": {"resourceUri": APP_URI},
             "com.google.antigravity/ui": {
                 "entrypoints": [
-                    {"type": "aux_pane", "title": "TELEGRAVITY"},
-                    {"type": "global", "title": "TELEGRAVITY"},
+                    {"type": "aux_pane", "title": "BamAllow"},
+                    {"type": "global", "title": "BamAllow"},
                 ]
             },
         },
     },
     {
         "name": "app_get_status",
-        "title": "Get TELEGRAVITY Status",
+        "title": "Get BamAllow Status",
         "description": "App-only tool to inspect live CDP port and Telegram bot status.",
         "inputSchema": {"type": "object", "properties": {}},
         "_meta": {"ui": {"visibility": ["app"]}},
     },
     {
         "name": "app_toggle_remote",
-        "title": "Toggle TELEGRAVITY ON/OFF",
+        "title": "Toggle BamAllow ON/OFF",
         "description": "App-only tool to restart Antigravity with or without CDP port and Telegram bot.",
         "inputSchema": {
             "type": "object",
@@ -76,7 +76,7 @@ def handle_rpc_request(
             {
                 "protocolVersion": protocol,
                 "capabilities": {"tools": {}, "resources": {}},
-                "serverInfo": {"name": "telegravity-control", "version": "1.0.0"},
+                "serverInfo": {"name": "bamallow-control", "version": "1.0.0"},
             },
         )
 
@@ -93,7 +93,7 @@ def handle_rpc_request(
                 "resources": [
                     {
                         "uri": APP_URI,
-                        "name": "TELEGRAVITY Control UI",
+                        "name": "BamAllow Control UI",
                         "mimeType": RESOURCE_MIME,
                         "_meta": {"ui": {"prefersBorder": False}},
                     }
@@ -124,9 +124,9 @@ def handle_rpc_request(
     if method == "tools/call":
         name = str(params.get("name", ""))
         args = params.get("arguments") or {}
-        if name in {"open_telegravity", "app_get_status"}:
+        if name in {"open_bamallow", "app_get_status"}:
             status = get_plugin_status(project_root)
-            summary = f"TELEGRAVITY: {'ON' if status['on'] else 'OFF'} (port {status['port']}, bot={'running' if status['bot_running'] else 'stopped'})"
+            summary = f"BamAllow: {'ON' if status['on'] else 'OFF'} (port {status['port']}, bot={'running' if status['bot_running'] else 'stopped'})"
             return _ok_result(
                 req_id,
                 {

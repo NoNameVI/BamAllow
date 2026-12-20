@@ -9,16 +9,18 @@ def test_install_antigravity_plugin_copies_assets_and_writes_mcp_config(tmp_path
 
     repo = tmp_path / "repo"
     plugin_src = repo / "plugin"
-    plugin_src.mkdir(parents=True)
-    (plugin_src / "plugin.json").write_text('{"name":"telegravity"}', encoding="utf-8")
+    (plugin_src / "assets").mkdir(parents=True)
+    (plugin_src / "plugin.json").write_text('{"name":"bamallow"}', encoding="utf-8")
     (plugin_src / "app.html").write_text("<html>ok</html>", encoding="utf-8")
+    (plugin_src / "assets" / "logo.svg").write_text("<svg></svg>", encoding="utf-8")
 
     plugins_dir = tmp_path / "plugins"
     dest = install_antigravity_plugin(repo, plugins_dir=plugins_dir)
 
-    assert dest == plugins_dir / "telegravity"
-    assert (dest / "plugin.json").read_text(encoding="utf-8") == '{"name":"telegravity"}'
+    assert dest == plugins_dir / "bamallow"
+    assert (dest / "plugin.json").read_text(encoding="utf-8") == '{"name":"bamallow"}'
     assert (dest / "app.html").read_text(encoding="utf-8") == "<html>ok</html>"
+    assert (dest / "assets" / "logo.svg").read_text(encoding="utf-8") == "<svg></svg>"
 
     cfg = json.loads((dest / "mcp_config.json").read_text(encoding="utf-8"))
     srv = cfg["mcpServers"]["control"]
@@ -34,7 +36,7 @@ def test_setup_wizard_auto_installs_plugin_when_plugin_dir_exists(tmp_path: Path
     repo = tmp_path / "repo"
     plugin_src = repo / "plugin"
     plugin_src.mkdir(parents=True)
-    (plugin_src / "plugin.json").write_text('{"name":"telegravity"}', encoding="utf-8")
+    (plugin_src / "plugin.json").write_text('{"name":"bamallow"}', encoding="utf-8")
     (plugin_src / "app.html").write_text("<html>ok</html>", encoding="utf-8")
 
     plugins_dir = tmp_path / "plugins"
@@ -47,4 +49,4 @@ def test_setup_wizard_auto_installs_plugin_when_plugin_dir_exists(tmp_path: Path
 
     assert code == 0
     assert (repo / ".env").is_file()
-    assert (plugins_dir / "telegravity" / "mcp_config.json").is_file()
+    assert (plugins_dir / "bamallow" / "mcp_config.json").is_file()

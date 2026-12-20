@@ -158,7 +158,7 @@ def run_setup_wizard(
     print(f"[OK] Da luu cau hinh vao {env_path}")
     if (base / "plugin" / "plugin.json").is_file():
         dest = install_antigravity_plugin(base, plugins_dir=plugins_dir)
-        print(f"[OK] Da cai plugin TELEGRAVITY vao {dest}")
+        print(f"[OK] Da cai plugin BamAllow vao {dest}")
     return 0
 
 
