@@ -50,3 +50,14 @@ def test_setup_wizard_auto_installs_plugin_when_plugin_dir_exists(tmp_path: Path
     assert code == 0
     assert (repo / ".env").is_file()
     assert (plugins_dir / "bamallow" / "mcp_config.json").is_file()
+
+
+def test_start_remote_ps1_checks_uv_and_reloads_env_after_setup() -> None:
+    root = Path(__file__).resolve().parents[1]
+    ps1 = (root / "start_remote.ps1").read_text(encoding="utf-8")
+    setup_pos = ps1.index("uv run agy-remote setup")
+    reload_pos = ps1.index("Read-DotEnv", setup_pos)
+    port_pos = ps1.index("$cdpPort =", reload_pos)
+    assert "Ensure-UvAvailable" in ps1
+    assert setup_pos < reload_pos < port_pos
+    assert ps1.isascii()

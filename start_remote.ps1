@@ -121,15 +121,44 @@ function Find-AntigravityExe {
 }
 
 $envMap = Read-DotEnv -Path (Join-Path $ProjectRoot '.env')
+
+function Ensure-UvAvailable {
+    if (Get-Command 'uv' -ErrorAction SilentlyContinue) { return $true }
+    foreach ($candidate in @("$env:USERPROFILE\.local\bin", "$env:USERPROFILE\.cargo\bin")) {
+        if ($candidate -and (Test-Path (Join-Path $candidate 'uv.exe'))) {
+            $env:Path = "$candidate;$env:Path"
+            return $true
+        }
+    }
+    Write-Host "[!] May chua co cong cu 'uv' (can de tu tai Python & chay bot)." -ForegroundColor Yellow
+    $ans = Read-Host "Ban co muon tu dong cai 'uv' tu astral.sh ngay bay gio khong (y/N)?"
+    if ($ans -ne 'y' -and $ans -ne 'Y') {
+        Write-Host "Hay cai thu cong: powershell -ExecutionPolicy Bypass -c `"irm https://astral.sh/uv/install.ps1 | iex`"" -ForegroundColor Yellow
+        return $false
+    }
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "irm https://astral.sh/uv/install.ps1 | iex"
+    foreach ($candidate in @("$env:USERPROFILE\.local\bin", "$env:USERPROFILE\.cargo\bin")) {
+        if ($candidate -and (Test-Path (Join-Path $candidate 'uv.exe'))) {
+            $env:Path = "$candidate;$env:Path"
+        }
+    }
+    return [bool](Get-Command 'uv' -ErrorAction SilentlyContinue)
+}
+
+if (-not (Ensure-UvAvailable)) {
+    exit 1
+}
+
+if (-not (Test-Path (Join-Path $ProjectRoot '.env')) -and -not $Inspect -and -not $Doctor) {
+    Write-Host "[!] Chua tim thay file .env - bat dau thiet lap nhanh (1 cham)..." -ForegroundColor Yellow
+    uv run agy-remote setup
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    $envMap = Read-DotEnv -Path (Join-Path $ProjectRoot '.env')
+}
+
 $cdpHost = if ($envMap.ContainsKey('CDP_HOST') -and $envMap['CDP_HOST']) { $envMap['CDP_HOST'] } else { '127.0.0.1' }
 $cdpPort = if ($envMap.ContainsKey('CDP_PORT') -and $envMap['CDP_PORT']) { [int]$envMap['CDP_PORT'] } else { 9222 }
 $exeOverride = if ($envMap.ContainsKey('ANTIGRAVITY_EXE')) { $envMap['ANTIGRAVITY_EXE'] } else { '' }
-
-if (-not (Test-Path (Join-Path $ProjectRoot '.env')) -and -not $Inspect -and -not $Doctor) {
-    Write-Host "[!] Chua tim thay file .env — bat dau thiet lap nhanh (1 cham)..." -ForegroundColor Yellow
-    uv run agy-remote setup
-    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-}
 
 if (Test-CdpReady -HostName $cdpHost -Port $cdpPort) {
     Write-Host "[OK] Antigravity CDP da san sang tai http://${cdpHost}:${cdpPort}" -ForegroundColor Green

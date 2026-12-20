@@ -1,5 +1,7 @@
 # BamAllow - Bấm Allow cho Agent từ trên giường qua Telegram
 
+![Python](https://img.shields.io/badge/Python-3.12%2B-blue?style=flat-square) ![Platform](https://img.shields.io/badge/Platform-Windows-brightgreen?style=flat-square) ![License](https://img.shields.io/badge/License-MIT-yellow?style=flat-square)
+
 Lô anh em. Đây là repo cầu nối điều khiển **Google Antigravity 2.0 Desktop** trên Windows thông qua **Telegram Bot**, chạy bằng Chrome DevTools Protocol ngay trên `127.0.0.1:9222`.
 
 Nói thẳng cho dễ hình dung: anh em cứ khóa màn hình laptop bằng `Win + L`, đi pha cà phê, nằm dài trên giường hay ra ngoài hít khí trời, còn mọi thứ trên Antigravity vẫn nằm gọn trong điện thoại. Từ gửi prompt, đọc câu trả lời dài, chụp ảnh màn hình, chuyển Project, nhảy sang đúng đoạn chat, đổi Model và Thinking Effort, cho tới cái quan trọng nhất: **nhận thông báo và bấm duyệt quyền cho Agent chạy tiếp** mà không phải lết về bàn phím.
@@ -53,11 +55,13 @@ Hoặc tự cài thủ công trong 2 bước bên dưới:
 ```powershell
 git clone https://github.com/NoNameVI/BamAllow.git
 cd BamAllow
-.\start_remote.ps1
+.\start_remote.bat
 ```
-Anh em lười gõ lệnh thì cứ double-click thẳng `start_remote.bat`.
+Anh em cũng có thể double-click thẳng file `start_remote.bat` thay cho PowerShell để không bị Windows chặn quyền chạy script.
 
-Lần đầu chạy chưa có file `.env`, script sẽ tự bật trình thiết lập nhanh `agy-remote setup`, hỏi 3 dòng gồm Token, User ID và `CDP_PORT` rồi tự ghi `.env`, tự tìm `Antigravity.exe`, mở kèm CDP nội bộ và khởi chạy bot luôn.
+Lần đầu chạy:
+- Nếu máy chưa có `uv`, script sẽ hỏi xác nhận để tự cài `uv` và tự tải môi trường Python luôn.
+- Nếu chưa có file `.env`, script tự bật trình thiết lập nhanh `agy-remote setup` hỏi Token, User ID và `CDP_PORT`, tự ghi `.env`, **tự cài luôn plugin BamAllow**, mở Antigravity kèm CDP nội bộ và chạy bot.
 
 Lưu ý nhỏ về cổng `CDP_PORT`: mặc định là `9222`, hợp lệ từ `1024` đến `65535`. Nếu máy bạn đang có Chrome debug, Playwright hoặc server nào khác chiếm sẵn cổng `9222` trên `127.0.0.1`, cứ đổi sang một cổng khác để khỏi đụng hàng. Sau này muốn đổi lại Token, User ID hay cổng thì chạy:
 
