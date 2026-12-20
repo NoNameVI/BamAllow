@@ -36,30 +36,26 @@ Bạn có thể khóa màn hình laptop (`Win + L`), đi pha cà phê, nằm tr�
 
 ---
 
-## Cài đặt trong 3 bước (Windows)
+## Cài đặt 1 chạm (Windows)
 
 ### Bước 1: Chuẩn bị Telegram Bot
 1. Nhắn `@BotFather` trên Telegram → gõ `/newbot` → lấy `TELEGRAM_BOT_TOKEN`.
 2. Nhắn `@userinfobot` → lấy **User ID** dạng số (ví dụ `123456789`).
 
-### Bước 2: Tải repo & cấu hình `.env`
+### Bước 2: Tải repo & chạy luôn
 ```powershell
 git clone https://github.com/NoNameVI/TELEGRAVITY.git
 cd TELEGRAVITY
-Copy-Item .env.example .env
-```
-Mở file `.env` và điền ít nhất 2 dòng:
-```env
-TELEGRAM_BOT_TOKEN=token_cua_ban
-ALLOWED_USER_IDS=123456789
-```
-
-### Bước 3: Chạy
-Mở PowerShell tại thư mục dự án (hoặc double-click `start_remote.bat`):
-```powershell
 .\start_remote.ps1
 ```
-Script sẽ tự tìm `Antigravity.exe`, mở kèm CDP localhost (`127.0.0.1:9222`), cài dependency qua `uv` và khởi động bot.
+*(Hoặc double-click `start_remote.bat`.)*
+
+Lần đầu chạy chưa có `.env`, script sẽ tự bật trình thiết lập 1 chạm (`agy-remote setup`) hỏi `TELEGRAM_BOT_TOKEN` & `ALLOWED_USER_IDS`, tự tạo `.env`, tự tìm `Antigravity.exe`, mở kèm CDP localhost (`127.0.0.1:9222`) và khởi động bot luôn.
+
+Nếu muốn đổi lại Token / User ID sau này:
+```powershell
+uv run agy-remote setup
+```
 
 ---
 
