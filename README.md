@@ -1,6 +1,6 @@
 # BamAllow - Bấm Allow cho Agent từ trên giường qua Telegram
 
-![Python](https://img.shields.io/badge/Python-3.12%2B-blue?style=flat-square) ![Platform](https://img.shields.io/badge/Platform-Windows-brightgreen?style=flat-square) ![License](https://img.shields.io/badge/License-MIT-yellow?style=flat-square)
+![Python](https://img.shields.io/badge/Python-3.12%2B-blue?style=flat-square) ![Platform](https://img.shields.io/badge/Platform-Windows-brightgreen?style=flat-square) ![License](https://img.shields.io/badge/License-MIT-yellow?style=flat-square) ![VibeCode](https://img.shields.io/badge/VibeCode-detected-ff69b4?style=flat-square)
 
 Lô anh em. Đây là repo cầu nối điều khiển **Google Antigravity 2.0 Desktop** trên Windows thông qua **Telegram Bot**, chạy bằng Chrome DevTools Protocol ngay trên `127.0.0.1:9222`.
 
