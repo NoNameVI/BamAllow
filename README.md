@@ -6,7 +6,7 @@ Bạn có thể khóa màn hình laptop (`Win + L`), đi pha cà phê, nằm tr�
 - Gửi prompt, đọc câu trả lời dài (tự tách tin hoặc xuất `response.md`), chụp ảnh màn hình (`/shot`).
 - Nhận thông báo và **bấm duyệt quyền / trả lời câu hỏi của Agent (`[CONFIRM]`)** ngay trên điện thoại.
 - Chuyển Project (`/projects`), chuyển đúng đoạn chat (`/chats`).
-- Đổi Model, Thinking Effort (gồm `Extra High`) và cả `Orchestrator` (`/model`, `/effort`).
+- Đổi Model và Thinking Effort ngay trên Telegram.
 
 ---
 
@@ -26,6 +26,13 @@ Bạn có thể khóa màn hình laptop (`Win + L`), đi pha cà phê, nằm tr�
 ### 3. Tại sao tôi phải cần cài cái này?
 - Vì các giải pháp remote khác quá phức tạp với bạn... hoặc đơn giản là bạn lỡ tay copy lệnh cài đặt, lỡ tay mở PowerShell, lỡ tay dán lệnh vào và cuối cùng lỡ tay nhấn `Enter`.
 - Hoặc thực tế hơn: bạn muốn vừa đi ra ngoài vừa bấm **Allow** cho Agent chạy tiếp thay vì ngồi nhìn màn hình chờ nó hỏi.
+
+---
+
+## Hỗ trợ hệ điều hành
+
+- **Windows:** Hỗ trợ đầy đủ (`start_remote.ps1` / `start_remote.bat`).
+- **macOS / Linux:** Thỉnh thoảng sẽ cập nhật khi còn token.
 
 ---
 
@@ -62,7 +69,7 @@ Script sẽ tự tìm `Antigravity.exe`, mở kèm CDP localhost (`127.0.0.1:922
 - `/menu`: Bảng điều khiển nhanh (nút bấm inline).
 - `/projects`: Xem & chọn Project trên sidebar.
 - `/chats [all]`: Xem & chuyển đúng cuộc hội thoại.
-- `/model`: Đổi Model, `Orchestrator` và mức Thinking Effort (`Low` → `Extra High`).
+- `/model`: Đổi Model và mức Thinking Effort.
 - `/effort`: Đổi nhanh mức Thinking Effort của model hiện tại.
 - `/status`: Xem trạng thái kết nối CDP & Agent.
 - `/shot`: Chụp ảnh màn hình Antigravity.
