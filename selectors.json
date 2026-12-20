@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "notes": "Stage 1 verified selectors for Antigravity 2.38.0 from dom_report.json, confirm.json, snapshot.json, mcptool.json.",
+  "chat_input": [
+    "div[contenteditable='true'][aria-label='Message input']",
+    "[data-testid='agent-input-box'] [contenteditable='true']",
+    "[contenteditable='true']"
+  ],
+  "send_button": [
+    "button[data-testid='send-button']"
+  ],
+  "stop_button": [
+    "button[data-testid='input-cancel-button']",
+    "button[aria-label*='Cancel' i]"
+  ],
+  "new_chat_button": [
+    "button[data-testid='app-icon-new-conversation-button']",
+    "button[data-testid='new-conversation-button']",
+    "button[aria-label*='New conversation' i]"
+  ],
+  "status_banner": [
+    "[data-testid='tool-group-collapsible']",
+    "[role='status']",
+    "[aria-live='polite']"
+  ],
+  "assistant_message": [
+    "[data-testid='agent-response']",
+    "[data-testid='planner-response-text']"
+  ],
+  "approval_container": [
+    "[role='radiogroup']",
+    "[role='alertdialog']",
+    "[role='dialog']"
+  ],
+  "approval_button_texts": [
+    "Allow",
+    "Approve",
+    "Proceed",
+    "Run",
+    "Confirm",
+    "Submit",
+    "Skip",
+    "Deny",
+    "Reject",
+    "Cancel"
+  ],
+  "busy_indicators": [
+    "button[data-testid='input-cancel-button']",
+    "[aria-busy='true']"
+  ]
+}
