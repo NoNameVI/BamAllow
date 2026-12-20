@@ -80,6 +80,8 @@ Khi bạn chạy `.\start_remote.ps1` lần đầu hoặc `uv run agy-remote set
 - **Mở bằng shortcut Desktop bình thường:** Cổng CDP vẫn tắt như mặc định, không bị sửa shortcut.
 - **Chống đụng cổng:** Nếu cổng `CDP_PORT` đang bị app khác chiếm trên `127.0.0.1`, giao diện tự báo bận và chặn thao tác thay vì nhận nhầm ON.
 
+![BamAllow trên sidebar Antigravity](./docs/assets/sidebar-plugin.png) ![Giao diện nút gạt ON/OFF BamAllow](./docs/assets/toggle-switch.jpg)
+
 ---
 
 ## Các lệnh trên Telegram
