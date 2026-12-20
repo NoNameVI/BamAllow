@@ -1,6 +1,6 @@
 # BamAllow - Tap Allow for your Agent from bed via Telegram
 
-![Python](https://img.shields.io/badge/Python-3.12%2B-blue?style=flat-square) ![Platform](https://img.shields.io/badge/Platform-Windows-brightgreen?style=flat-square) ![License](https://img.shields.io/badge/License-MIT-yellow?style=flat-square) [![VibeCode](https://img.shields.io/badge/VibeCode-detected-ff69b4?style=flat-square)](./VIBECODE.en.md)
+![Python](https://img.shields.io/badge/Python-3.12%2B-blue?style=flat-square) ![Platform](https://img.shields.io/badge/Platform-Windows-brightgreen?style=flat-square) [![License](https://img.shields.io/badge/License-MIT-yellow?style=flat-square)](./LICENSE) [![VibeCode](https://img.shields.io/badge/VibeCode-detected-ff69b4?style=flat-square)](./VIBECODE.en.md)
 
 Languages: [Tiếng Việt](./README.md) · **English**
 
@@ -29,6 +29,8 @@ Still, Telegram Bot API is not end-to-end encrypted, so do not send passwords or
 Because other remote setups are too complicated for you... or you accidentally copied the install command, accidentally opened PowerShell, accidentally pasted it in, and accidentally pressed Enter.
 
 Or more realistically: life has plenty of bosses to fight, why sit staring at a monitor waiting just to click Allow when your Agent asks to run `echo hello`.
+
+And yes! You could totally vibecode this plugin yourself in 1 prompt, but why burn your own tokens when I already burned mine for you :).
 
 ---
 

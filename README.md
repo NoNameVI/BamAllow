@@ -1,6 +1,6 @@
 # BamAllow - Bấm Allow cho Agent từ trên giường qua Telegram
 
-![Python](https://img.shields.io/badge/Python-3.12%2B-blue?style=flat-square) ![Platform](https://img.shields.io/badge/Platform-Windows-brightgreen?style=flat-square) ![License](https://img.shields.io/badge/License-MIT-yellow?style=flat-square) [![VibeCode](https://img.shields.io/badge/VibeCode-detected-ff69b4?style=flat-square)](./VIBECODE.md)
+![Python](https://img.shields.io/badge/Python-3.12%2B-blue?style=flat-square) ![Platform](https://img.shields.io/badge/Platform-Windows-brightgreen?style=flat-square) [![License](https://img.shields.io/badge/License-MIT-yellow?style=flat-square)](./LICENSE) [![VibeCode](https://img.shields.io/badge/VibeCode-detected-ff69b4?style=flat-square)](./VIBECODE.md)
 
 Languages: **Tiếng Việt** · [English](./README.en.md)
 
@@ -29,6 +29,8 @@ Nhưng thành thực mà nói, Telegram Bot API không mã hóa đầu-cuối, n
 Vì các giải pháp remote khác quá phức tạp với bạn... hoặc đơn giản là bạn lỡ tay copy lệnh cài đặt, lỡ tay mở PowerShell, lỡ tay dán vào và cuối cùng lỡ tay nhấn Enter.
 
 Hoặc thực tế hơn: đời còn đầy việc phải làm, hơi đâu mà ngồi dán mắt vào màn hình chờ Agent hỏi một câu xin phép chạy lệnh rồi mới bấm Allow.
+
+Đúng vậy! Bạn có thể vibecode ra plugin này chỉ với 1 prompt, nhưng cần gì phải tốn token khi đã có tôi tốn token thay bạn :).
 
 ---
 
