@@ -16,6 +16,10 @@ logs/
 _inspect_output/
 _remote_uploads/
 *.log
+.telegravity_bot.pid
+.telegravity_bot.log
+.telegravity_toggle.ps1
+.telegravity_toggle.log
 
 # Internal dev docs & agent rules
 DESIGN.md

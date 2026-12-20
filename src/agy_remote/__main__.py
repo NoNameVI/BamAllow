@@ -11,6 +11,7 @@ from agy_remote.bot import RemoteBotApp
 from agy_remote.calibrator import format_inspection_summary, inspect_dom
 from agy_remote.cdp import AsyncCDPClient, CDPError
 from agy_remote.config import Settings
+from agy_remote.plugin_control import install_antigravity_plugin
 from agy_remote.power import AwakeGuard
 
 
@@ -108,6 +109,7 @@ def run_setup_wizard(
     root: Path | None = None,
     *,
     input_fn: Callable[[str], str] = input,
+    plugins_dir: Path | None = None,
 ) -> int:
     base = root or Path.cwd()
     env_path = base / ".env"
@@ -135,8 +137,28 @@ def run_setup_wizard(
 
     lines = _set_env_value(lines, "TELEGRAM_BOT_TOKEN", token)
     lines = _set_env_value(lines, "ALLOWED_USER_IDS", user_ids_raw)
+
+    print("[INFO] Cong CDP mac dinh la 9222 (hop le: 1024..65535; doi cong khac neu trung Chrome/Playwright).")
+    port_str = "9222"
+    while True:
+        raw_port = input_fn("CDP_PORT [9222]: ").strip()
+        if not raw_port:
+            port_str = "9222"
+            break
+        try:
+            port_val = int(raw_port)
+            Settings(_env_file=None, cdp_port=port_val)
+            port_str = str(port_val)
+            break
+        except ValueError as exc:
+            print(f"[WARN] {exc}")
+
+    lines = _set_env_value(lines, "CDP_PORT", port_str)
     env_path.write_text("\n".join(lines).rstrip() + "\n", encoding="utf-8")
     print(f"[OK] Da luu cau hinh vao {env_path}")
+    if (base / "plugin" / "plugin.json").is_file():
+        dest = install_antigravity_plugin(base, plugins_dir=plugins_dir)
+        print(f"[OK] Da cai plugin TELEGRAVITY vao {dest}")
     return 0
 
 

@@ -1,80 +1,99 @@
-# TELEGRAVITY — Điều khiển Antigravity Desktop từ xa qua Telegram
+# TELEGRAVITY - Bấm Allow cho Agent từ trên giường qua Telegram
 
-Một công cụ cầu nối (remote bridge) kết nối **Google Antigravity 2.0 Desktop** trên Windows với **Telegram Bot** thông qua Chrome DevTools Protocol (CDP) nội bộ (`127.0.0.1:9222`).
+Lô anh em. Đây là repo cầu nối điều khiển **Google Antigravity 2.0 Desktop** trên Windows thông qua **Telegram Bot**, chạy bằng Chrome DevTools Protocol ngay trên `127.0.0.1:9222`.
 
-Bạn có thể khóa màn hình laptop (`Win + L`), đi pha cà phê, nằm trên giường hoặc ra ngoài mà vẫn:
-- Gửi prompt, đọc câu trả lời dài (tự tách tin hoặc xuất `response.md`), chụp ảnh màn hình (`/shot`).
-- Nhận thông báo và **bấm duyệt quyền / trả lời câu hỏi của Agent (`[CONFIRM]`)** ngay trên điện thoại.
-- Chuyển Project (`/projects`), chuyển đúng đoạn chat (`/chats`).
-- Đổi Model và Thinking Effort ngay trên Telegram.
+Nói thẳng cho dễ hình dung: anh em cứ khóa màn hình laptop bằng `Win + L`, đi pha cà phê, nằm dài trên giường hay ra ngoài hít khí trời, còn mọi thứ trên Antigravity vẫn nằm gọn trong điện thoại. Từ gửi prompt, đọc câu trả lời dài, chụp ảnh màn hình, chuyển Project, nhảy sang đúng đoạn chat, đổi Model và Thinking Effort, cho tới cái quan trọng nhất: **nhận thông báo và bấm duyệt quyền cho Agent chạy tiếp** mà không phải lết về bàn phím.
 
 ---
 
-## Hỏi đáp nhanh (Đọc cho đỡ bỡ ngỡ)
+## Hỏi nhanh đáp gọn
 
-### 1. Đây là gì?
-- Đây là một dự án kết nối và điều khiển **Antigravity Desktop** thông qua **Telegram Bot** (chạy Long Polling từ máy bạn, không cần mở port router hay thuê server).
+### 1. Đây là cái gì?
+Đây là cầu nối điều khiển Antigravity Desktop qua Telegram Bot. Máy bạn chủ động gọi ra Telegram bằng Long Polling, không cần mở port router, không cần thuê VPS, cũng không cần cài thêm dịch vụ trung gian bên ngoài nào cả.
 
 ### 2. Cái này có an toàn không?
-- Có... tôi nghĩ vậy.
-- Nói nghiêm túc thì:
-  - CDP chỉ mở trên `127.0.0.1` (loopback nội bộ), chặn IP ngoài.
-  - Bot khóa cứng theo `ALLOWED_USER_IDS` (chỉ đúng Telegram User ID số của bạn mới nhắn được).
-  - **Không** có lệnh nâng quyền Agent (`/perm`) hay đọc/tải file bừa bãi từ xa để giữ ranh giới an toàn.
-  - *Lưu ý:* Telegram Bot API không mã hóa đầu-cuối (E2EE), nên đừng nhắn mật khẩu hay API key qua chat. Nếu vẫn thấy hồi hộp, hãy backup dữ liệu của bạn vào một thư mục mới, trong một phân vùng ổ đĩa an toàn, nằm trong một ổ cứng mới, của một thiết bị mới mà bạn nhất định phải mua để đảm bảo an toàn tuyệt đối khi cài bộ này :))).
+Có... tôi nghĩ vậy.
+
+Nói nghiêm túc thì hệ thống đã khóa mấy chỗ quan trọng nhất:
+- CDP chỉ lắng nghe nội bộ trên `127.0.0.1`, chặn thẳng mọi cấu hình IP bên ngoài.
+- Bot khóa cứng theo danh sách `ALLOWED_USER_IDS` dạng số, người lạ nhắn vào bị chặn im lặng từ vòng gửi xe.
+- Không làm tính năng nâng quyền Agent từ xa hay đọc và tải file linh tinh về điện thoại, giữ đúng ranh giới để bạn chỉ duyệt quyền chứ không tự phá rào.
+
+Nhưng thành thực mà nói, Telegram Bot API không mã hóa đầu-cuối, nên anh em đừng có dại nhắn mật khẩu hay API key vào đây. Còn nếu vẫn thấy tim đập thình thịch, hãy backup toàn bộ dữ liệu của bạn vào một thư mục mới, nằm trong một phân vùng ổ đĩa an toàn, trên một ổ cứng mới, của một thiết bị mới mà bạn nhất định phải mua để đảm bảo an toàn tuyệt đối khi cài bộ này :))).
 
 ### 3. Tại sao tôi phải cần cài cái này?
-- Vì các giải pháp remote khác quá phức tạp với bạn... hoặc đơn giản là bạn lỡ tay copy lệnh cài đặt, lỡ tay mở PowerShell, lỡ tay dán lệnh vào và cuối cùng lỡ tay nhấn `Enter`.
-- Hoặc thực tế hơn: bạn muốn vừa đi ra ngoài vừa bấm **Allow** cho Agent chạy tiếp thay vì ngồi nhìn màn hình chờ nó hỏi.
+Vì các giải pháp remote khác quá phức tạp với bạn... hoặc đơn giản là bạn lỡ tay copy lệnh cài đặt, lỡ tay mở PowerShell, lỡ tay dán vào và cuối cùng lỡ tay nhấn Enter.
+
+Hoặc thực tế hơn: đời còn đầy việc phải làm, hơi đâu mà ngồi dán mắt vào màn hình chờ Agent hỏi một câu xin phép chạy lệnh rồi mới bấm Allow.
 
 ---
 
-## Hỗ trợ hệ điều hành
+## Hệ điều hành hỗ trợ
 
-- **Windows:** Hỗ trợ đầy đủ (`start_remote.ps1` / `start_remote.bat`).
-- **macOS / Linux:** Thỉnh thoảng sẽ cập nhật khi còn token.
+- **Windows:** Chạy ngon lành qua `start_remote.ps1` hoặc double-click `start_remote.bat`.
+- **macOS và Linux:** Thỉnh thoảng sẽ cập nhật khi còn token.
 
 ---
 
-## Cài đặt 1 chạm (Windows)
+## Cài đặt 1 chạm
 
-### Bước 1: Chuẩn bị Telegram Bot
-1. Nhắn `@BotFather` trên Telegram → gõ `/newbot` → lấy `TELEGRAM_BOT_TOKEN`.
-2. Nhắn `@userinfobot` → lấy **User ID** dạng số (ví dụ `123456789`).
+Sao chép prompt bên dưới và dán cho thằng đệ Phi Trọng Lực của bạn:
 
-### Bước 2: Tải repo & chạy luôn
+```text
+Hãy giúp tôi cài đặt plugin TELEGRAVITY vào app hiện tại nhé. Link repo github: https://github.com/NoNameVI/TELEGRAVITY
+```
+
+Hoặc tự cài thủ công trong 2 bước bên dưới:
+
+### Bước 1: Lấy Token và User ID
+1. Nhắn `@BotFather` trên Telegram, gõ `/newbot` để lấy `TELEGRAM_BOT_TOKEN`.
+2. Nhắn `@userinfobot` để lấy **User ID** dạng số, ví dụ `123456789`.
+
+### Bước 2: Clone về và chạy luôn
 ```powershell
 git clone https://github.com/NoNameVI/TELEGRAVITY.git
 cd TELEGRAVITY
 .\start_remote.ps1
 ```
-*(Hoặc double-click `start_remote.bat`.)*
+Anh em lười gõ lệnh thì cứ double-click thẳng `start_remote.bat`.
 
-Lần đầu chạy chưa có `.env`, script sẽ tự bật trình thiết lập 1 chạm (`agy-remote setup`) hỏi `TELEGRAM_BOT_TOKEN` & `ALLOWED_USER_IDS`, tự tạo `.env`, tự tìm `Antigravity.exe`, mở kèm CDP localhost (`127.0.0.1:9222`) và khởi động bot luôn.
+Lần đầu chạy chưa có file `.env`, script sẽ tự bật trình thiết lập nhanh `agy-remote setup`, hỏi 3 dòng gồm Token, User ID và `CDP_PORT` rồi tự ghi `.env`, tự tìm `Antigravity.exe`, mở kèm CDP nội bộ và khởi chạy bot luôn.
 
-Nếu muốn đổi lại Token / User ID sau này:
+Lưu ý nhỏ về cổng `CDP_PORT`: mặc định là `9222`, hợp lệ từ `1024` đến `65535`. Nếu máy bạn đang có Chrome debug, Playwright hoặc server nào khác chiếm sẵn cổng `9222` trên `127.0.0.1`, cứ đổi sang một cổng khác để khỏi đụng hàng. Sau này muốn đổi lại Token, User ID hay cổng thì chạy:
+
 ```powershell
 uv run agy-remote setup
 ```
 
 ---
 
-## Danh sách lệnh trên Telegram
+## Nút gạt ON / OFF ngay trong Antigravity
 
-- Nhắn văn bản bất kỳ: Gửi prompt vào đoạn chat đang mở trên Antigravity.
-- `/menu`: Bảng điều khiển nhanh (nút bấm inline).
-- `/projects`: Xem & chọn Project trên sidebar.
-- `/chats [all]`: Xem & chuyển đúng cuộc hội thoại.
-- `/model`: Đổi Model và mức Thinking Effort.
-- `/effort`: Đổi nhanh mức Thinking Effort của model hiện tại.
-- `/status`: Xem trạng thái kết nối CDP & Agent.
-- `/shot`: Chụp ảnh màn hình Antigravity.
-- `/stop`: Dừng tác vụ đang chạy.
-- `/new`: Tạo cuộc hội thoại mới.
-- `/inspect` / `/dump [tên]`: Soi & chụp DOM thật phục vụ debug.
+Khi bạn chạy `.\start_remote.ps1` lần đầu hoặc `uv run agy-remote setup`, trình thiết lập sẽ **tự cài luôn plugin TELEGRAVITY** vào Antigravity mà không cần chép file hay sửa JSON bằng tay. Bạn chỉ cần mở mục **Plugins** trong Antigravity để bật **TELEGRAVITY**, sau đó bấm vào mục **TELEGRAVITY** ở sidebar trái.
+
+- **Bấm ON:** Tự đóng và mở lại Antigravity kèm cổng CDP, đồng thời chạy ngầm Bot Telegram.
+- **Bấm OFF:** Diệt sạch cây tiến trình Bot và mở lại Antigravity bản sạch không mở cổng.
+- **Mở bằng shortcut Desktop bình thường:** Cổng CDP vẫn tắt như mặc định, không bị sửa shortcut.
+- **Chống đụng cổng:** Nếu cổng `CDP_PORT` đang bị app khác chiếm trên `127.0.0.1`, giao diện tự báo bận và chặn thao tác thay vì nhận nhầm ON.
+
+---
+
+## Các lệnh trên Telegram
+
+- **Nhắn chữ bất kỳ:** Gửi prompt thẳng vào đoạn chat đang mở trên Antigravity.
+- `/menu` - Mở bảng nút bấm điều khiển nhanh.
+- `/projects` - Xem và chọn Project trên sidebar.
+- `/chats` - Xem và chuyển sang đúng đoạn chat, thêm `all` để xem toàn bộ.
+- `/model` - Đổi Model và mức Thinking Effort.
+- `/effort` - Đổi nhanh mức Thinking Effort của model hiện tại.
+- `/status` - Kiểm tra trạng thái CDP và Agent.
+- `/shot` - Chụp ảnh màn hình Antigravity gửi về điện thoại.
+- `/stop` - Dừng tác vụ đang chạy.
+- `/new` - Mở một cuộc hội thoại mới.
+- `/inspect` và `/dump` - Soi và chụp DOM thật ra máy khi cần debug.
 
 ---
 
 ## Giấy phép
 
-MIT License — xem chi tiết tại [LICENSE](./LICENSE).
+MIT License - xem chi tiết tại [LICENSE](./LICENSE).

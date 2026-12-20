@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "control": {
+      "command": "C:\\path\\to\\TELEGRAVITY\\.venv\\Scripts\\python.exe",
+      "args": [
+        "-m",
+        "agy_remote.mcp_app",
+        "--project-root",
+        "C:\\path\\to\\TELEGRAVITY",
+        "--html-path",
+        "${PLUGIN_ROOT}/app.html"
+      ]
+    }
+  }
+}
