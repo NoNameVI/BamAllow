@@ -5,6 +5,7 @@ import asyncio
 import logging
 import sys
 from pathlib import Path
+from typing import Callable
 
 from agy_remote.bot import RemoteBotApp
 from agy_remote.calibrator import format_inspection_summary, inspect_dom
@@ -88,6 +89,57 @@ async def _cmd_run(settings: Settings) -> int:
     return 0
 
 
+def _set_env_value(lines: list[str], key: str, value: str) -> list[str]:
+    prefix = f"{key}="
+    updated = False
+    out: list[str] = []
+    for line in lines:
+        if line.lstrip().startswith(prefix):
+            out.append(f"{key}={value}")
+            updated = True
+        else:
+            out.append(line)
+    if not updated:
+        out.append(f"{key}={value}")
+    return out
+
+
+def run_setup_wizard(
+    root: Path | None = None,
+    *,
+    input_fn: Callable[[str], str] = input,
+) -> int:
+    base = root or Path.cwd()
+    env_path = base / ".env"
+    example_path = base / ".env.example"
+    if env_path.exists():
+        lines = env_path.read_text(encoding="utf-8").splitlines()
+    elif example_path.exists():
+        lines = example_path.read_text(encoding="utf-8").splitlines()
+    else:
+        lines = []
+
+    token = ""
+    while not token:
+        token = input_fn("TELEGRAM_BOT_TOKEN (@BotFather): ").strip()
+
+    user_ids_raw = ""
+    while True:
+        user_ids_raw = input_fn("ALLOWED_USER_IDS (@userinfobot, so nguyen): ").strip()
+        try:
+            parsed = Settings(_env_file=None, telegram_bot_token=token, allowed_user_ids=user_ids_raw).parsed_allowed_user_ids()
+            if parsed:
+                break
+        except ValueError as exc:
+            print(f"[WARN] {exc}")
+
+    lines = _set_env_value(lines, "TELEGRAM_BOT_TOKEN", token)
+    lines = _set_env_value(lines, "ALLOWED_USER_IDS", user_ids_raw)
+    env_path.write_text("\n".join(lines).rstrip() + "\n", encoding="utf-8")
+    print(f"[OK] Da luu cau hinh vao {env_path}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="agy-remote",
@@ -95,6 +147,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     sub = parser.add_subparsers(dest="command")
     sub.add_parser("run", help="Start the Telegram remote control bot (default).")
+    sub.add_parser("setup", help="Interactive 1-step .env setup wizard.")
     sub.add_parser("doctor", help="Check .env, selectors.json, and localhost CDP connectivity.")
     insp = sub.add_parser("inspect", help="Inspect live Antigravity 2.0 DOM over CDP and dump diagnostics.")
     insp.add_argument(
@@ -109,10 +162,19 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> None:
     parser = build_parser()
     args = parser.parse_args(argv)
+    cmd = args.command or "run"
+    if cmd == "setup":
+        try:
+            sys.exit(run_setup_wizard())
+        except KeyboardInterrupt:
+            sys.exit(0)
+        except Exception as exc:
+            print(f"[ERROR] {exc}", file=sys.stderr)
+            sys.exit(1)
+
     settings = Settings()
     _configure_logging(settings.log_level)
 
-    cmd = args.command or "run"
     try:
         if cmd == "inspect":
             code = asyncio.run(_cmd_inspect(settings, args.out))

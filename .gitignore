@@ -16,3 +16,7 @@ logs/
 _inspect_output/
 _remote_uploads/
 *.log
+
+# Internal dev docs & agent rules
+DESIGN.md
+AGENTS.md

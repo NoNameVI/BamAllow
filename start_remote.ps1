@@ -126,8 +126,9 @@ $cdpPort = if ($envMap.ContainsKey('CDP_PORT') -and $envMap['CDP_PORT']) { [int]
 $exeOverride = if ($envMap.ContainsKey('ANTIGRAVITY_EXE')) { $envMap['ANTIGRAVITY_EXE'] } else { '' }
 
 if (-not (Test-Path (Join-Path $ProjectRoot '.env')) -and -not $Inspect -and -not $Doctor) {
-    Write-Host "[!] Chua tim thay file .env. Hay copy .env.example thanh .env va dien TELEGRAM_BOT_TOKEN + ALLOWED_USER_IDS." -ForegroundColor Yellow
-    exit 1
+    Write-Host "[!] Chua tim thay file .env — bat dau thiet lap nhanh (1 cham)..." -ForegroundColor Yellow
+    uv run agy-remote setup
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 }
 
 if (Test-CdpReady -HostName $cdpHost -Port $cdpPort) {

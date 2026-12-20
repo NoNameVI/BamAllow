@@ -36,3 +36,31 @@ def test_load_default_selectors() -> None:
     assert len(selectors.chat_input) > 0
     assert "button[data-testid='input-cancel-button']" in selectors.stop_button
     assert "Allow" in selectors.approval_button_texts
+
+
+def test_setup_wizard_writes_env_from_example(tmp_path: Path) -> None:
+    from agy_remote.__main__ import run_setup_wizard
+
+    (tmp_path / ".env.example").write_text(
+        "TELEGRAM_BOT_TOKEN=\nALLOWED_USER_IDS=\nCDP_PORT=9222\n",
+        encoding="utf-8",
+    )
+    answers = iter(["12345:token_xyz", "987654321"])
+    code = run_setup_wizard(tmp_path, input_fn=lambda _: next(answers))
+
+    assert code == 0
+    env_text = (tmp_path / ".env").read_text(encoding="utf-8")
+    assert "TELEGRAM_BOT_TOKEN=12345:token_xyz" in env_text
+    assert "ALLOWED_USER_IDS=987654321" in env_text
+    assert "CDP_PORT=9222" in env_text
+
+
+def test_setup_wizard_retries_invalid_user_id(tmp_path: Path) -> None:
+    from agy_remote.__main__ import run_setup_wizard
+
+    answers = iter(["12345:token_xyz", "@not_a_number", "111222333"])
+    code = run_setup_wizard(tmp_path, input_fn=lambda _: next(answers))
+
+    assert code == 0
+    env_text = (tmp_path / ".env").read_text(encoding="utf-8")
+    assert "ALLOWED_USER_IDS=111222333" in env_text

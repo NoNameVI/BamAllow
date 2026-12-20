@@ -166,6 +166,24 @@ def register_model_handlers(app: RemoteBotApp) -> None:
         text, markup = build_orchestrator_view(app, current, submodels)
         await send_or_edit(target_msg, text, markup, edit=edit)
 
+    async def _reply_model_result(
+        target_msg: Message,
+        ok: bool,
+        updated: str,
+        wanted: str,
+    ) -> None:
+        if ok:
+            with contextlib.suppress(TelegramBadRequest):
+                await target_msg.edit_text(
+                    f"[OK] Model: <b>{html.escape(updated)}</b>",
+                    reply_markup=None,
+                )
+            return
+        await target_msg.answer(
+            f"[WARN] Chưa xác minh đổi sang <b>{html.escape(wanted)}</b> "
+            f"(hiện tại: <code>{html.escape(updated or '?')}</code>) — thử /shot hoặc /dump model."
+        )
+
     async def cmd_model(message: Message) -> None:
         app.remember_chat(message.chat.id)
         if app.turn_lock.locked():
@@ -288,17 +306,7 @@ def register_model_handlers(app: RemoteBotApp) -> None:
             except CDPError as exc:
                 await query.message.answer(f"[ERR] Lỗi CDP: <code>{html.escape(str(exc))}</code>")
                 return
-            if ok:
-                with contextlib.suppress(TelegramBadRequest):
-                    await query.message.edit_text(
-                        f"[OK] Model: <b>{html.escape(updated)}</b>",
-                        reply_markup=None,
-                    )
-            else:
-                await query.message.answer(
-                    f"[WARN] Chưa xác minh đổi sang <b>{html.escape(model_name)}</b> "
-                    f"(hiện tại: <code>{html.escape(updated or '?')}</code>) — thử /shot hoặc /dump model."
-                )
+            await _reply_model_result(query.message, ok, updated, model_name)
             return
 
         if len(parts) == 4 and parts[1] == "opick":
@@ -353,18 +361,8 @@ def register_model_handlers(app: RemoteBotApp) -> None:
             except CDPError as exc:
                 await query.message.answer(f"[ERR] Lỗi CDP: <code>{html.escape(str(exc))}</code>")
                 return
-            if ok:
-                with contextlib.suppress(TelegramBadRequest):
-                    await query.message.edit_text(
-                        f"[OK] Model: <b>{html.escape(updated)}</b>",
-                        reply_markup=None,
-                    )
-            else:
-                prefix_label = f"Orchestrator · {model_base}" if is_orch else model_base
-                await query.message.answer(
-                    f"[WARN] Chưa xác minh đổi sang <b>{html.escape(prefix_label)} ({html.escape(effort_label)})</b> "
-                    f"(hiện tại: <code>{html.escape(updated or '?')}</code>) — thử /shot hoặc /dump model."
-                )
+            prefix_label = f"Orchestrator · {model_base}" if is_orch else model_base
+            await _reply_model_result(query.message, ok, updated, f"{prefix_label} ({effort_label})")
 
     app.router.message(Command("model"))(cmd_model)
     app.router.message(Command("effort"))(cmd_effort)
