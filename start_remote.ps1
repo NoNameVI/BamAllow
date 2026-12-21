@@ -8,7 +8,11 @@
 #>
 param(
     [switch]$Inspect,
-    [switch]$Doctor
+    [switch]$Doctor,
+    [switch]$Uninstall,
+    [switch]$Yes,
+    [switch]$KeepEnv,
+    [switch]$RestartClean
 )
 
 $ErrorActionPreference = 'Stop'
@@ -147,6 +151,74 @@ function Ensure-UvAvailable {
 
 if (-not (Ensure-UvAvailable)) {
     exit 1
+}
+
+if ($Uninstall) {
+    if (-not $Yes) {
+        $ans = Read-Host "Ban co chac chan muon go BamAllow (dung Bot/MCP, xoa plugin, .env, log va .venv) (y/N)?"
+        if ($ans -ne 'y' -and $ans -ne 'Y') {
+            Write-Host "[INFO] Da huy go cai dat." -ForegroundColor Yellow
+            exit 0
+        }
+        if (-not $RestartClean) {
+            $ansRestart = Read-Host "Ban co muon khoi dong lai Antigravity de xoa han BamAllow khoi giao dien khong (y/N)?"
+            if ($ansRestart -eq 'y' -or $ansRestart -eq 'Y') {
+                $RestartClean = $true
+            }
+        }
+    }
+    $venvPath = Join-Path $ProjectRoot '.venv'
+    if (Test-Path $venvPath) {
+        $uninstallFlags = @('--yes')
+        if ($KeepEnv) { $uninstallFlags += '--keep-env' }
+        if ($RestartClean) { $uninstallFlags += '--restart-clean' }
+        & uv run --no-sync agy-remote uninstall @uninstallFlags
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    } else {
+        $pluginDir = Join-Path $env:USERPROFILE '.gemini\config\plugins\bamallow'
+        if (Test-Path $pluginDir) { Remove-Item -LiteralPath $pluginDir -Recurse -Force -ErrorAction SilentlyContinue }
+        $cleanupItems = @('.bamallow_bot.pid', '.bamallow_bot.log', '.bamallow_toggle.ps1', '.bamallow_toggle.log', '_remote_uploads', '_inspect_output')
+        if (-not $KeepEnv) { $cleanupItems += '.env' }
+        foreach ($item in $cleanupItems) {
+            $p = Join-Path $ProjectRoot $item
+            if (Test-Path $p) { Remove-Item -LiteralPath $p -Recurse -Force -ErrorAction SilentlyContinue }
+        }
+        if ($RestartClean) {
+            $runningAgy = Get-Process -Name 'Antigravity' -ErrorAction SilentlyContinue
+            if ($runningAgy) {
+                $runningExe = $runningAgy | Where-Object { $_.Path } | Select-Object -First 1 -ExpandProperty Path
+                $exeOverride = if ($envMap.ContainsKey('ANTIGRAVITY_EXE')) { $envMap['ANTIGRAVITY_EXE'] } else { '' }
+                $exePath = Find-AntigravityExe -ConfiguredPath $exeOverride -RunningPath $runningExe
+                if ($exePath) {
+                    $safeExe = $exePath.Replace("'", "''")
+                    $safePlugin = $pluginDir.Replace("'", "''")
+                    $restartScript = Join-Path $env:TEMP 'bamallow_clean_restart.ps1'
+                    @(
+                        '$ErrorActionPreference = ''Continue'''
+                        'Start-Sleep -Milliseconds 800'
+                        '& taskkill.exe /F /IM Antigravity.exe 2>&1 | Out-Null'
+                        'Get-Process -Name ''Antigravity'' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue'
+                        'Start-Sleep -Seconds 2'
+                        "if (Test-Path -LiteralPath '$safePlugin') { Remove-Item -LiteralPath '$safePlugin' -Recurse -Force -ErrorAction SilentlyContinue }"
+                        "Start-Process -FilePath '$safeExe'"
+                        'Remove-Item -LiteralPath $MyInvocation.MyCommand.Path -Force -ErrorAction SilentlyContinue'
+                    ) | Set-Content -Path $restartScript -Encoding UTF8
+                    Start-Process -FilePath 'powershell.exe' -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', $restartScript -WindowStyle Hidden
+                }
+            }
+        }
+        Write-Host "[OK] Khong thay .venv, da don thu muc plugin va file runtime neu co." -ForegroundColor Green
+    }
+    if (Test-Path $venvPath) {
+        Start-Sleep -Milliseconds 300
+        try {
+            Remove-Item -LiteralPath $venvPath -Recurse -Force -ErrorAction Stop
+            Write-Host "[OK] Da xoa thu muc .venv" -ForegroundColor Green
+        } catch {
+            Write-Host "[WARN] Chua xoa duoc .venv (co the Antigravity hoac terminal dang giu file). Hay dong app roi xoa thu cong: $venvPath" -ForegroundColor Yellow
+        }
+    }
+    exit 0
 }
 
 if (-not (Test-Path (Join-Path $ProjectRoot '.env')) -and -not $Inspect -and -not $Doctor) {

@@ -106,3 +106,42 @@ async def test_inspect_dom_and_dump_live_dom_write_outputs(tmp_path: Path) -> No
 def test_awake_guard_disabled_is_noop() -> None:
     with AwakeGuard(enabled=False) as guard:
         assert guard.start() is False
+
+
+async def test_send_or_edit_ignores_not_modified_and_falls_back_on_other_bad_request() -> None:
+    from aiogram.exceptions import TelegramBadRequest
+    from aiogram.methods import EditMessageText
+    from aiogram.types import InlineKeyboardMarkup
+
+    from agy_remote.handlers.navigation import send_or_edit
+
+    method = EditMessageText(chat_id=1, message_id=1, text="x")
+    markup = InlineKeyboardMarkup(inline_keyboard=[])
+
+    class NotModifiedMsg:
+        def __init__(self) -> None:
+            self.answers = 0
+
+        async def edit_text(self, text: str, reply_markup: Any = None) -> None:
+            raise TelegramBadRequest(method=method, message="Bad Request: message is not modified")
+
+        async def answer(self, text: str, reply_markup: Any = None) -> None:
+            self.answers += 1
+
+    class OtherErrorMsg:
+        def __init__(self) -> None:
+            self.answers = 0
+
+        async def edit_text(self, text: str, reply_markup: Any = None) -> None:
+            raise TelegramBadRequest(method=method, message="Bad Request: message to edit not found")
+
+        async def answer(self, text: str, reply_markup: Any = None) -> None:
+            self.answers += 1
+
+    same_msg = NotModifiedMsg()
+    await send_or_edit(same_msg, "hi", markup, edit=True)
+    assert same_msg.answers == 0
+
+    other_msg = OtherErrorMsg()
+    await send_or_edit(other_msg, "hi", markup, edit=True)
+    assert other_msg.answers == 1

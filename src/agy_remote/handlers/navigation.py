@@ -96,9 +96,12 @@ async def send_or_edit(
     edit: bool,
 ) -> None:
     if edit:
-        with contextlib.suppress(TelegramBadRequest):
+        try:
             await target_msg.edit_text(text, reply_markup=markup)
             return
+        except TelegramBadRequest as exc:
+            if "message is not modified" in str(exc).lower():
+                return
     await target_msg.answer(text, reply_markup=markup)
 
 

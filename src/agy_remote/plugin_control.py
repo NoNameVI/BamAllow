@@ -7,6 +7,8 @@ import shutil
 import socket
 import subprocess
 import sys
+import tempfile
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -235,7 +237,7 @@ def build_toggle_script(
         "  Remove-Item -LiteralPath $pidFile -Force -ErrorAction SilentlyContinue",
         "  Write-Log 'STOP_BOT pid_tree'",
         "}",
-        "Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object { $_.CommandLine -like '*agy_remote run*' } | ForEach-Object { & taskkill.exe /F /T /PID $_.ProcessId 2>&1 | Out-Null }",
+        "Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object { $_.CommandLine -like '*agy_remote run*' -or $_.CommandLine -like '*agy-remote* run*' } | ForEach-Object { & taskkill.exe /F /T /PID $_.ProcessId 2>&1 | Out-Null }",
         "Write-Log 'STOP_AGY'",
         "& taskkill.exe /F /IM Antigravity.exe 2>&1 | Out-Null",
         "Get-Process -Name 'Antigravity' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue",
@@ -398,3 +400,245 @@ def install_antigravity_plugin(
         encoding="utf-8",
     )
     return dest
+
+
+def _list_matching_process_pids(patterns: list[str]) -> list[int]:
+    if not patterns or sys.platform != "win32":
+        return []
+    clauses = " -or ".join(f"$_.CommandLine -like {_ps_quote('*' + p + '*')}" for p in patterns)
+    ps_cmd = (
+        f"Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | "
+        f"Where-Object {{ {clauses} }} | ForEach-Object {{ $_.ProcessId }}"
+    )
+    ps_exe = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32" / "WindowsPowerShell" / "v1.0" / "powershell.exe"
+    cmd = [str(ps_exe) if ps_exe.is_file() else "powershell.exe", "-NoProfile", "-Command", ps_cmd]
+    flags = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
+    try:
+        res = subprocess.run(cmd, capture_output=True, text=True, check=False, creationflags=flags)
+    except OSError:
+        return []
+    pids: list[int] = []
+    self_pid = os.getpid()
+    for line in res.stdout.splitlines():
+        token = line.strip()
+        if token.isdigit():
+            pid = int(token)
+            if pid != self_pid and pid not in pids:
+                pids.append(pid)
+    return pids
+
+
+def _kill_pid_tree(pid: int) -> bool:
+    if pid <= 0 or pid == os.getpid():
+        return False
+    if sys.platform == "win32":
+        flags = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
+        try:
+            res = subprocess.run(
+                ["taskkill.exe", "/F", "/T", "/PID", str(pid)],
+                capture_output=True,
+                text=True,
+                check=False,
+                creationflags=flags,
+            )
+            return res.returncode == 0
+        except OSError:
+            return False
+    try:
+        os.kill(pid, 15)
+        return True
+    except OSError:
+        return False
+
+
+def stop_bot_process(project_root: Path, *, include_mcp: bool = False) -> bool:
+    stopped = False
+    for pid_name in (PID_FILENAME, ".telegravity_bot.pid"):
+        pid_file = project_root / pid_name
+        if not pid_file.exists():
+            continue
+        try:
+            raw_pid = pid_file.read_text(encoding="utf-8").strip()
+            pid = int(raw_pid) if raw_pid.isdigit() else 0
+        except OSError:
+            pid = 0
+        if pid > 0 and _is_pid_alive(pid) and _kill_pid_tree(pid):
+            stopped = True
+        pid_file.unlink(missing_ok=True)
+
+    patterns = ["agy_remote run", "agy-remote run"]
+    if include_mcp:
+        patterns.append("agy_remote.mcp_app")
+    for pid in _list_matching_process_pids(patterns):
+        if _kill_pid_tree(pid):
+            stopped = True
+    return stopped
+
+
+def _is_safe_legacy_telegravity_dir(path: Path) -> bool:
+    if not path.is_dir():
+        return False
+    if not any(path.iterdir()):
+        return True
+    manifest = path / "plugin.json"
+    if not manifest.is_file():
+        return False
+    try:
+        data = json.loads(manifest.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    return isinstance(data, dict) and str(data.get("name", "")).strip().lower() == "telegravity"
+
+
+def _remove_dir_tolerant(target: Path, removed: list[Path], locked: list[Path]) -> None:
+    if not target.exists():
+        return
+    for attempt in range(2):
+        try:
+            shutil.rmtree(target, ignore_errors=False)
+            removed.append(target)
+            return
+        except OSError:
+            if attempt == 0:
+                time.sleep(0.25)
+    if target.exists():
+        for child in list(target.iterdir()):
+            try:
+                if child.is_dir() and not child.is_symlink():
+                    shutil.rmtree(child, ignore_errors=True)
+                else:
+                    child.unlink(missing_ok=True)
+            except OSError:
+                pass
+        locked.append(target)
+
+
+def uninstall_antigravity_plugin(
+    *,
+    plugins_dir: Path | None = None,
+    remove_legacy: bool = True,
+    locked: list[Path] | None = None,
+) -> list[Path]:
+    target_root = plugins_dir or (Path.home() / ".gemini" / "config" / "plugins")
+    removed: list[Path] = []
+    locked_out = locked if locked is not None else []
+    bamallow_dir = target_root / "bamallow"
+    _remove_dir_tolerant(bamallow_dir, removed, locked_out)
+    if remove_legacy:
+        legacy_dir = target_root / "telegravity"
+        if _is_safe_legacy_telegravity_dir(legacy_dir):
+            _remove_dir_tolerant(legacy_dir, removed, locked_out)
+    return removed
+
+
+def clean_runtime_artifacts(project_root: Path, *, keep_env: bool = False) -> list[Path]:
+    settings = _load_settings(project_root)
+    removed: list[Path] = []
+    file_names = [
+        PID_FILENAME,
+        BOT_LOG_FILENAME,
+        TOGGLE_SCRIPT_FILENAME,
+        TOGGLE_LOG_FILENAME,
+        ".telegravity_bot.pid",
+        ".telegravity_bot.log",
+        ".telegravity_toggle.ps1",
+        ".telegravity_toggle.log",
+    ]
+    if not keep_env:
+        file_names.append(".env")
+
+    for name in file_names:
+        target = project_root / name
+        if target.is_file():
+            target.unlink()
+            removed.append(target)
+
+    root_resolved = project_root.resolve()
+    seen_dirs: set[Path] = set()
+    for rel in (settings.upload_dir, Path("_remote_uploads"), Path("_inspect_output")):
+        candidate = rel if rel.is_absolute() else (project_root / rel)
+        resolved = candidate.resolve()
+        if resolved == root_resolved or root_resolved not in resolved.parents:
+            continue
+        if resolved in seen_dirs:
+            continue
+        seen_dirs.add(resolved)
+        if candidate.is_dir():
+            shutil.rmtree(candidate, ignore_errors=False)
+            removed.append(candidate)
+    return removed
+
+
+def spawn_clean_restart_script(
+    exe_path: str,
+    *,
+    cleanup_dirs: list[Path] | None = None,
+) -> bool:
+    if not exe_path:
+        return False
+    lines = [
+        "$ErrorActionPreference = 'Continue'",
+        "Start-Sleep -Milliseconds 800",
+        "& taskkill.exe /F /IM Antigravity.exe 2>&1 | Out-Null",
+        "Get-Process -Name 'Antigravity' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue",
+        "Start-Sleep -Seconds 2",
+    ]
+    for path in cleanup_dirs or []:
+        lines.append(
+            f"if (Test-Path -LiteralPath {_ps_quote(str(path))}) {{ Remove-Item -LiteralPath {_ps_quote(str(path))} -Recurse -Force -ErrorAction SilentlyContinue }}"
+        )
+    lines.append(f"Start-Process -FilePath {_ps_quote(exe_path)}")
+    lines.append("Remove-Item -LiteralPath $MyInvocation.MyCommand.Path -Force -ErrorAction SilentlyContinue")
+    script_path = Path(tempfile.gettempdir()) / "bamallow_clean_restart.ps1"
+    script_path.write_text("\n".join(lines), encoding="utf-8")
+    _spawn_detached_ps1(script_path)
+    return True
+
+
+def _is_antigravity_running() -> bool:
+    if sys.platform != "win32":
+        return False
+    ps_exe = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32" / "WindowsPowerShell" / "v1.0" / "powershell.exe"
+    cmd = [
+        str(ps_exe) if ps_exe.is_file() else "powershell.exe",
+        "-NoProfile",
+        "-Command",
+        "if (Get-Process -Name 'Antigravity' -ErrorAction SilentlyContinue) { '1' }",
+    ]
+    flags = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
+    try:
+        res = subprocess.run(cmd, capture_output=True, text=True, check=False, creationflags=flags)
+    except OSError:
+        return False
+    return "1" in res.stdout
+
+
+def uninstall_bamallow(
+    project_root: Path,
+    *,
+    plugins_dir: Path | None = None,
+    keep_env: bool = False,
+    restart_clean: bool = False,
+    include_mcp: bool = True,
+) -> dict[str, Any]:
+    settings = _load_settings(project_root)
+    cdp = probe_cdp_status(
+        settings.cdp_host,
+        settings.cdp_port,
+        target_filter=settings.cdp_target_filter,
+    )
+    exe_path = find_antigravity_exe(settings.antigravity_exe) if restart_clean else None
+    stopped_bot = stop_bot_process(project_root, include_mcp=include_mcp)
+    locked_plugins: list[Path] = []
+    removed_plugins = uninstall_antigravity_plugin(plugins_dir=plugins_dir, locked=locked_plugins)
+    removed_artifacts = clean_runtime_artifacts(project_root, keep_env=keep_env)
+    restarted_clean = False
+    if restart_clean and exe_path and (cdp["cdp_owner"] == "antigravity" or _is_antigravity_running()):
+        restarted_clean = spawn_clean_restart_script(exe_path, cleanup_dirs=locked_plugins)
+    return {
+        "stopped_bot": stopped_bot,
+        "removed_plugins": [str(p) for p in removed_plugins],
+        "locked_plugins": [str(p) for p in locked_plugins],
+        "removed_artifacts": [str(p) for p in removed_artifacts],
+        "restarted_clean": restarted_clean,
+    }

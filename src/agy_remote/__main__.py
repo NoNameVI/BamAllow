@@ -11,7 +11,7 @@ from agy_remote.bot import RemoteBotApp
 from agy_remote.calibrator import format_inspection_summary, inspect_dom
 from agy_remote.cdp import AsyncCDPClient, CDPError
 from agy_remote.config import Settings
-from agy_remote.plugin_control import install_antigravity_plugin
+from agy_remote.plugin_control import install_antigravity_plugin, uninstall_bamallow
 from agy_remote.power import AwakeGuard
 
 
@@ -162,6 +162,46 @@ def run_setup_wizard(
     return 0
 
 
+def run_uninstall_command(
+    root: Path | None = None,
+    *,
+    yes: bool = False,
+    keep_env: bool = False,
+    restart_clean: bool = False,
+    input_fn: Callable[[str], str] = input,
+    plugins_dir: Path | None = None,
+) -> int:
+    base = root or Path.cwd()
+    if not yes:
+        env_note = "giu lai .env" if keep_env else "xoa luon .env"
+        print(f"[!] Chuan bi go BamAllow (dung Bot/MCP, xoa plugin Antigravity, don file runtime, {env_note}).")
+        answer = input_fn("Ban co chac chan muon go cai dat BamAllow khong (y/N)? ").strip().lower()
+        if answer not in {"y", "yes"}:
+            print("[INFO] Da huy go cai dat.")
+            return 0
+
+    res = uninstall_bamallow(
+        base,
+        plugins_dir=plugins_dir,
+        keep_env=keep_env,
+        restart_clean=restart_clean,
+    )
+    print(f"[OK] Dung tien trinh Bot/MCP: {'Co' if res['stopped_bot'] else 'Khong co tien trinh chay'}")
+    if res["removed_plugins"]:
+        for path in res["removed_plugins"]:
+            print(f"[OK] Da go plugin: {path}")
+    elif not res.get("locked_plugins"):
+        print("[INFO] Khong thay thu muc plugin BamAllow trong Antigravity.")
+    for path in res.get("locked_plugins", []):
+        print(f"[WARN] Da xoa ruot plugin, thu muc rong dang duoc Antigravity giu handle: {path}")
+    if res["removed_artifacts"]:
+        for path in res["removed_artifacts"]:
+            print(f"[OK] Da don: {path}")
+    if res["restarted_clean"]:
+        print("[OK] Dang khoi dong lai Antigravity o che do thuong (khong mo CDP).")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="agy-remote",
@@ -170,6 +210,10 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command")
     sub.add_parser("run", help="Start the Telegram remote control bot (default).")
     sub.add_parser("setup", help="Interactive 1-step .env setup wizard.")
+    uninst = sub.add_parser("uninstall", help="Stop bot/MCP, remove Antigravity plugin, and clean runtime files.")
+    uninst.add_argument("-y", "--yes", action="store_true", help="Skip confirmation prompt.")
+    uninst.add_argument("--keep-env", action="store_true", help="Keep .env file instead of deleting it.")
+    uninst.add_argument("--restart-clean", action="store_true", help="Restart Antigravity without CDP if active.")
     sub.add_parser("doctor", help="Check .env, selectors.json, and localhost CDP connectivity.")
     insp = sub.add_parser("inspect", help="Inspect live Antigravity 2.0 DOM over CDP and dump diagnostics.")
     insp.add_argument(
@@ -188,6 +232,20 @@ def main(argv: list[str] | None = None) -> None:
     if cmd == "setup":
         try:
             sys.exit(run_setup_wizard())
+        except KeyboardInterrupt:
+            sys.exit(0)
+        except Exception as exc:
+            print(f"[ERROR] {exc}", file=sys.stderr)
+            sys.exit(1)
+    if cmd == "uninstall":
+        try:
+            sys.exit(
+                run_uninstall_command(
+                    yes=bool(args.yes),
+                    keep_env=bool(args.keep_env),
+                    restart_clean=bool(args.restart_clean),
+                )
+            )
         except KeyboardInterrupt:
             sys.exit(0)
         except Exception as exc:

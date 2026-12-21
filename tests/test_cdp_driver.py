@@ -76,6 +76,71 @@ def test_pick_target_skips_devtools_and_handles_empty() -> None:
         client.pick_target([])
 
 
+def test_pick_target_skips_mcp_app_views_and_prefers_chat_window() -> None:
+    client = AsyncCDPClient(target_filter="Antigravity")
+    splash = CDPTarget(
+        "2",
+        "data:text/html,Antigravity loading",
+        "data:text/html;charset=utf-8,<html>Antigravity</html>",
+        "page",
+        "ws://2",
+    )
+    mcp_view = CDPTarget(
+        "5",
+        "BamAllow - Antigravity",
+        "http://127.0.0.1:64943/view/mcp-app%2Fbamallow_control%2Fopen_bamallow",
+        "page",
+        "ws://5",
+    )
+    chat_main = CDPTarget("4", "BamAllow - Antigravity Chat", "http://127.0.0.1:64943/c/123", "page", "ws://4")
+    chat_plain = CDPTarget("6", "Workspace", "http://127.0.0.1:64943/c/456", "page", "ws://6")
+
+    assert client.pick_target([splash, mcp_view, chat_main]).id == "4"
+    assert client.pick_target([splash, mcp_view, chat_plain]).id == "6"
+
+
+async def test_list_targets_wraps_timeout_and_invalid_json_as_cdp_error(monkeypatch) -> None:
+    import asyncio
+
+    client = AsyncCDPClient(target_filter="Antigravity")
+
+    class FakeResp:
+        def __init__(self, exc: Exception) -> None:
+            self.status = 200
+            self.exc = exc
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return False
+
+        async def json(self):
+            raise self.exc
+
+    class TimeoutSession:
+        def get(self, url: str):
+            raise asyncio.TimeoutError("slow")
+
+    class BadJsonSession:
+        def get(self, url: str):
+            return FakeResp(ValueError("not json"))
+
+    async def fake_timeout_session():
+        return TimeoutSession()
+
+    monkeypatch.setattr(client, "_ensure_session", fake_timeout_session)
+    with pytest.raises(CDPError, match="Cannot reach Antigravity CDP"):
+        await client.list_targets()
+
+    async def fake_bad_json_session():
+        return BadJsonSession()
+
+    monkeypatch.setattr(client, "_ensure_session", fake_bad_json_session)
+    with pytest.raises(CDPError, match="invalid JSON"):
+        await client.list_targets()
+
+
 async def test_get_state_send_prompt_and_approval_flow() -> None:
     fake = FakeCDPTransport(
         eval_responses=[

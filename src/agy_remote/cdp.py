@@ -105,11 +105,13 @@ class AsyncCDPClient:
                 if resp.status != 200:
                     raise CDPError(f"CDP target list failed with HTTP {resp.status} at {url}")
                 raw_items = await resp.json()
-        except aiohttp.ClientError as exc:
+        except (aiohttp.ClientError, asyncio.TimeoutError, OSError) as exc:
             raise CDPError(
                 f"Cannot reach Antigravity CDP at {self.base_url}. "
                 f"Ensure Antigravity 2.0 was launched with --remote-debugging-port={self.port}."
             ) from exc
+        except ValueError as exc:
+            raise CDPError(f"CDP target list returned invalid JSON at {url}") from exc
 
         targets: list[CDPTarget] = []
         for item in raw_items:
@@ -136,16 +138,26 @@ class AsyncCDPClient:
         if not pages:
             raise CDPError("No debuggable Antigravity page targets found over CDP.")
 
+        candidates = [
+            t
+            for t in pages
+            if "/view/mcp-app" not in t.url.lower()
+            and t.url
+            and t.url != "about:blank"
+            and not t.url.lower().startswith("data:")
+        ]
+        pool = candidates or pages
+
         needle = self.target_filter.strip().lower()
         if needle:
-            for target in pages:
+            for target in pool:
                 if needle in target.title.lower() or needle in target.url.lower():
                     return target
 
-        for target in pages:
+        for target in pool:
             if target.url and target.url != "about:blank" and not target.url.startswith("data:"):
                 return target
-        return pages[0]
+        return pool[0]
 
     async def ensure_connected(self) -> CDPTarget:
         if self.is_connected and self._target is not None:

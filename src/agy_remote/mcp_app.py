@@ -69,86 +69,89 @@ def handle_rpc_request(
     if method == "notifications/initialized" or req_id is None:
         return None
 
-    if method == "initialize":
-        protocol = str(params.get("protocolVersion") or "2024-11-05")
-        return _ok_result(
-            req_id,
-            {
-                "protocolVersion": protocol,
-                "capabilities": {"tools": {}, "resources": {}},
-                "serverInfo": {"name": "bamallow-control", "version": "1.0.0"},
-            },
-        )
-
-    if method == "ping":
-        return _ok_result(req_id, {})
-
-    if method == "tools/list":
-        return _ok_result(req_id, {"tools": TOOLS})
-
-    if method == "resources/list":
-        return _ok_result(
-            req_id,
-            {
-                "resources": [
-                    {
-                        "uri": APP_URI,
-                        "name": "BamAllow Control UI",
-                        "mimeType": RESOURCE_MIME,
-                        "_meta": {"ui": {"prefersBorder": False}},
-                    }
-                ]
-            },
-        )
-
-    if method == "resources/read":
-        uri = str(params.get("uri", ""))
-        if uri != APP_URI:
-            return _err_result(req_id, -32602, f"Unknown resource URI: {uri}")
-        if not html_path.is_file():
-            return _err_result(req_id, -32603, f"UI HTML not found: {html_path}")
-        html_text = html_path.read_text(encoding="utf-8")
-        return _ok_result(
-            req_id,
-            {
-                "contents": [
-                    {
-                        "uri": APP_URI,
-                        "mimeType": RESOURCE_MIME,
-                        "text": html_text,
-                    }
-                ]
-            },
-        )
-
-    if method == "tools/call":
-        name = str(params.get("name", ""))
-        args = params.get("arguments") or {}
-        if name in {"open_bamallow", "app_get_status"}:
-            status = get_plugin_status(project_root)
-            summary = f"BamAllow: {'ON' if status['on'] else 'OFF'} (port {status['port']}, bot={'running' if status['bot_running'] else 'stopped'})"
+    try:
+        if method == "initialize":
+            protocol = str(params.get("protocolVersion") or "2024-11-05")
             return _ok_result(
                 req_id,
                 {
-                    "content": [{"type": "text", "text": summary}],
-                    "structuredContent": status,
+                    "protocolVersion": protocol,
+                    "capabilities": {"tools": {}, "resources": {}},
+                    "serverInfo": {"name": "bamallow-control", "version": "1.0.0"},
                 },
             )
-        if name == "app_toggle_remote":
-            enable = bool(args.get("enable"))
-            res = trigger_toggle(project_root, enable=enable)
-            text = res.get("message") or res.get("error") or ""
+
+        if method == "ping":
+            return _ok_result(req_id, {})
+
+        if method == "tools/list":
+            return _ok_result(req_id, {"tools": TOOLS})
+
+        if method == "resources/list":
             return _ok_result(
                 req_id,
                 {
-                    "content": [{"type": "text", "text": str(text)}],
-                    "structuredContent": res,
-                    "isError": not bool(res.get("ok")),
+                    "resources": [
+                        {
+                            "uri": APP_URI,
+                            "name": "BamAllow Control UI",
+                            "mimeType": RESOURCE_MIME,
+                            "_meta": {"ui": {"prefersBorder": False}},
+                        }
+                    ]
                 },
             )
-        return _err_result(req_id, -32601, f"Unknown tool: {name}")
 
-    return _err_result(req_id, -32601, f"Method not found: {method}")
+        if method == "resources/read":
+            uri = str(params.get("uri", ""))
+            if uri != APP_URI:
+                return _err_result(req_id, -32602, f"Unknown resource URI: {uri}")
+            if not html_path.is_file():
+                return _err_result(req_id, -32603, f"UI HTML not found: {html_path}")
+            html_text = html_path.read_text(encoding="utf-8")
+            return _ok_result(
+                req_id,
+                {
+                    "contents": [
+                        {
+                            "uri": APP_URI,
+                            "mimeType": RESOURCE_MIME,
+                            "text": html_text,
+                        }
+                    ]
+                },
+            )
+
+        if method == "tools/call":
+            name = str(params.get("name", ""))
+            args = params.get("arguments") or {}
+            if name in {"open_bamallow", "app_get_status"}:
+                status = get_plugin_status(project_root)
+                summary = f"BamAllow: {'ON' if status['on'] else 'OFF'} (port {status['port']}, bot={'running' if status['bot_running'] else 'stopped'})"
+                return _ok_result(
+                    req_id,
+                    {
+                        "content": [{"type": "text", "text": summary}],
+                        "structuredContent": status,
+                    },
+                )
+            if name == "app_toggle_remote":
+                enable = bool(args.get("enable"))
+                res = trigger_toggle(project_root, enable=enable)
+                text = res.get("message") or res.get("error") or ""
+                return _ok_result(
+                    req_id,
+                    {
+                        "content": [{"type": "text", "text": str(text)}],
+                        "structuredContent": res,
+                        "isError": not bool(res.get("ok")),
+                    },
+                )
+            return _err_result(req_id, -32601, f"Unknown tool: {name}")
+
+        return _err_result(req_id, -32601, f"Method not found: {method}")
+    except Exception as exc:
+        return _err_result(req_id, -32603, str(exc))
 
 
 def main(argv: list[str] | None = None) -> None:

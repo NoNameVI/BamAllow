@@ -67,6 +67,7 @@ def test_build_toggle_script_on_and_off(tmp_path: Path) -> None:
     assert "taskkill.exe /F /IM Antigravity.exe" in on_script
     assert "taskkill.exe /F /T /PID" in on_script
     assert "agy_remote run" in on_script
+    assert "agy-remote" in on_script
     assert ".bamallow_toggle.log" in on_script
     assert ".bamallow_bot.log" in on_script
 
@@ -80,6 +81,7 @@ def test_build_toggle_script_on_and_off(tmp_path: Path) -> None:
     )
     assert "--remote-debugging-port" not in off_script
     assert "taskkill.exe /F /T /PID" in off_script
+    assert "agy-remote" in off_script
     assert "Antigravity.exe" in off_script
 
 
@@ -120,3 +122,29 @@ def test_mcp_app_rpc_tools_and_bamallow_ui_resource(tmp_path: Path) -> None:
     item = res_resp["result"]["contents"][0]
     assert item["mimeType"] == "text/html;profile=mcp-app"
     assert "<html>" in item["text"]
+
+
+def test_mcp_app_returns_jsonrpc_error_on_unexpected_exception(tmp_path: Path, monkeypatch) -> None:
+    import agy_remote.mcp_app as mcp_app
+
+    html_file = tmp_path / "app.html"
+    html_file.write_text("<html>ok</html>", encoding="utf-8")
+
+    def boom(project_root: Path):
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(mcp_app, "get_plugin_status", boom)
+    resp = handle_rpc_request(
+        {
+            "jsonrpc": "2.0",
+            "id": 9,
+            "method": "tools/call",
+            "params": {"name": "app_get_status", "arguments": {}},
+        },
+        project_root=tmp_path,
+        html_path=html_file,
+    )
+    assert resp is not None
+    assert resp["id"] == 9
+    assert resp["error"]["code"] == -32603
+    assert "boom" in resp["error"]["message"]
