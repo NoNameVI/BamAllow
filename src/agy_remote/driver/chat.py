@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+from pathlib import Path
 from typing import Any
 
 from agy_remote.cdp import CDPError, CDPTransport
@@ -12,6 +13,14 @@ from agy_remote.driver.approval import (
     parse_approval_payload,
 )
 from agy_remote.driver.dom_helpers import DOM_HELPERS_JS
+from agy_remote.driver.draft import (
+    attach_files,
+    clear_draft,
+    get_draft_state,
+    list_attachments,
+    remove_attachment,
+    send_draft,
+)
 from agy_remote.driver.model import (
     get_current_model,
     list_model_efforts,
@@ -20,7 +29,9 @@ from agy_remote.driver.model import (
     select_model,
 )
 from agy_remote.driver.models import (
+    AttachmentChip,
     ConversationItem,
+    DraftState,
     ModelItem,
     ProjectItem,
     UIState,
@@ -263,3 +274,21 @@ class AntigravityDriver:
             effort=effort,
             orchestrator=orchestrator,
         )
+
+    async def list_attachments(self) -> list[AttachmentChip]:
+        return await list_attachments(self.cdp)
+
+    async def get_draft_state(self) -> DraftState:
+        return await get_draft_state(self.cdp, self.selectors)
+
+    async def attach_files(self, file_paths: list[Path]) -> list[AttachmentChip]:
+        return await attach_files(self.cdp, self.selectors, file_paths)
+
+    async def remove_attachment(self, index: int) -> tuple[bool, list[AttachmentChip]]:
+        return await remove_attachment(self.cdp, self.selectors, index)
+
+    async def clear_draft(self) -> tuple[bool, DraftState]:
+        return await clear_draft(self.cdp, self.selectors)
+
+    async def send_draft(self) -> bool:
+        return await send_draft(self.cdp, self.selectors)

@@ -42,6 +42,7 @@ def build_menu_keyboard() -> InlineKeyboardMarkup:
     kb.button(text="Projects", callback_data="nav:projects")
     kb.button(text="Hội thoại", callback_data="nav:chats:all")
     kb.button(text="Model", callback_data="mdl:list")
+    kb.button(text="Đính kèm", callback_data="drf:list")
     kb.button(text="Trạng thái", callback_data="menu:status")
     kb.button(text="Ảnh màn hình", callback_data="ctrl:shot")
     kb.button(text="Chat mới", callback_data="menu:new")
@@ -113,10 +114,25 @@ async def deliver_final_response(
         await app.bot.send_message(chat_id, html.escape(chunk), parse_mode=ParseMode.HTML)
 
 
-async def execute_turn(app: RemoteBotApp, chat_id: int, prompt: str) -> None:
+async def execute_turn(
+    app: RemoteBotApp,
+    chat_id: int,
+    prompt: str = "",
+    *,
+    from_draft: bool = False,
+) -> None:
     try:
         before = await app.driver.get_state()
-        await app.driver.send_prompt(prompt)
+        if from_draft and not prompt.strip():
+            ok = await app.driver.send_draft()
+            if not ok:
+                await app.bot.send_message(
+                    chat_id,
+                    "[WARN] Không thấy đính kèm hoặc nội dung nháp để gửi.",
+                )
+                return
+        else:
+            await app.driver.send_prompt(prompt)
     except Exception as exc:
         await app.bot.send_message(
             chat_id,
@@ -207,13 +223,15 @@ def register_core_handlers(app: RemoteBotApp) -> None:
     async def cmd_help(message: Message) -> None:
         app.remember_chat(message.chat.id)
         text = (
-            "<b>[MENU] Antigravity Remote (Chặng 1–3)</b>\n"
-            "Nhắn văn bản bất kỳ để gửi vào khung chat đang mở.\n\n"
+            "<b>[MENU] Antigravity Remote (Chặng 1–4)</b>\n"
+            "Nhắn chữ hoặc gửi ảnh/file/audio/voice/video để gửi vào khung chat đang mở.\n\n"
             "/menu — Bảng điều khiển nhanh\n"
             "/projects — Xem & chọn Project\n"
             "/chats [all] — Xem & chuyển cuộc hội thoại\n"
             "/model — Đổi Model & Thinking Effort\n"
             "/effort — Đổi nhanh Thinking Effort\n"
+            "/draft — Xem, gửi ngay hoặc gỡ đính kèm nháp\n"
+            "/clear — Xóa sạch tệp đính kèm & chữ nháp\n"
             "/status — Trạng thái CDP & Agent\n"
             "/shot — Chụp ảnh màn hình\n"
             "/stop — Dừng tác vụ đang chạy\n"
@@ -326,7 +344,7 @@ def register_core_handlers(app: RemoteBotApp) -> None:
             await query.answer()
             with contextlib.suppress(TelegramBadRequest):
                 await query.message.edit_text(
-                    "<b>[MENU] Điều khiển nhanh (Chặng 1–3)</b>",
+                    "<b>[MENU] Điều khiển nhanh (Chặng 1–4)</b>",
                     reply_markup=build_menu_keyboard(),
                 )
             return

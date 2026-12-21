@@ -41,7 +41,17 @@ class Settings(BaseSettings):
     max_inline_chars: int = 12000
     prevent_sleep: bool = True
     antigravity_exe: str = ""
+    upload_dir: Path = Path("_remote_uploads")
+    max_upload_mb: int = 20
+    upload_ttl_hours: int = 24
     log_level: str = "INFO"
+
+    @field_validator("max_upload_mb", "upload_ttl_hours")
+    @classmethod
+    def _validate_positive_int(cls, value: int) -> int:
+        if value < 1:
+            raise ValueError("Upload settings must be at least 1")
+        return value
 
     @field_validator("cdp_port")
     @classmethod

@@ -48,3 +48,17 @@ class ModelItem:
     has_effort: bool = False
     is_orchestrator: bool = False
     sub_label: str = ""
+
+
+@dataclass(slots=True)
+class AttachmentChip:
+    index: int
+    name: str
+    kind: str = "file"
+
+
+@dataclass(slots=True)
+class DraftState:
+    text: str = ""
+    attachments: list[AttachmentChip] = field(default_factory=list)
+    can_send: bool = False

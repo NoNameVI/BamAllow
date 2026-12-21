@@ -75,6 +75,7 @@ class RemoteBotApp:
         self._seen_approvals: OrderedDict[str, tuple[list[str], dict[str, float] | None]] = OrderedDict()
         self._active_approval_fp: str | None = None
         self._nav_tokens: OrderedDict[str, Any] = OrderedDict()
+        self._media_groups: dict[tuple[int, str], dict[str, Any]] = {}
         self._watcher_task: asyncio.Task[None] | None = None
 
         mw = AllowlistMiddleware(self.allowed_user_ids)
@@ -137,6 +138,8 @@ class RemoteBotApp:
             BotCommand(command="chats", description="Xem & chuyển cuộc hội thoại"),
             BotCommand(command="model", description="Đổi Model & Thinking Effort"),
             BotCommand(command="effort", description="Đổi nhanh mức Thinking Effort"),
+            BotCommand(command="draft", description="Xem/gửi/gỡ tệp đính kèm nháp"),
+            BotCommand(command="clear", description="Xóa sạch tệp đính kèm & chữ nháp"),
             BotCommand(command="status", description="Trạng thái kết nối & Agent"),
             BotCommand(command="shot", description="Chụp ảnh màn hình Antigravity"),
             BotCommand(command="stop", description="Dừng tác vụ đang chạy"),
