@@ -1,8 +1,8 @@
 # BamAllow - Bấm Allow cho Agent từ trên giường qua Telegram
 
-![Python](https://img.shields.io/badge/Python-3.12%2B-blue?style=flat-square) ![Platform](https://img.shields.io/badge/Platform-Windows-brightgreen?style=flat-square) [![License](https://img.shields.io/badge/License-MIT-yellow?style=flat-square)](./LICENSE) [![VibeCode](https://img.shields.io/badge/VibeCode-detected-ff69b4?style=flat-square)](./VIBECODE.md)
+![Python](https://img.shields.io/badge/Python-3.12%2B-blue?style=flat-square) ![Platform](https://img.shields.io/badge/Platform-Windows-brightgreen?style=flat-square) [![License](https://img.shields.io/badge/License-MIT-yellow?style=flat-square)](./LICENSE) [![VibeCode](https://img.shields.io/badge/VibeCode-detected-ff69b4?style=flat-square)](./docs/VIBECODE.md)
 
-Languages: **Tiếng Việt** · [English](./README.en.md)
+Languages: **Tiếng Việt** · [English](./docs/README.en.md)
 
 Lô anh em. Đây là repo cầu nối điều khiển **Google Antigravity 2.0 Desktop** trên Windows thông qua **Telegram Bot**, chạy bằng Chrome DevTools Protocol ngay trên `127.0.0.1:9222`.
 
@@ -101,6 +101,28 @@ Khi bạn chạy `.\start_remote.ps1` lần đầu hoặc `uv run agy-remote set
 - `/stop` - Dừng tác vụ đang chạy.
 - `/new` - Mở một cuộc hội thoại mới.
 - `/inspect` và `/dump` - Soi và chụp DOM thật ra máy khi cần debug.
+
+---
+
+## Gỡ cài đặt 1 chạm
+
+Nếu một ngày đẹp trời bạn quyết định tự đi bộ về bàn phím bấm Allow cho khỏe người, đừng chỉ xóa mỗi trong trang **Plugins** của Antigravity vì cách đó không tắt Bot chạy ngầm và còn bỏ lại `.env`, `.venv`, file log.
+
+Double-click thẳng [uninstall.bat](./uninstall.bat) (hoặc chạy trong PowerShell tại thư mục repo):
+
+```powershell
+.\uninstall.bat
+```
+
+Script sẽ hỏi xác nhận rồi lo từ A đến Z: dừng Bot Telegram và tiến trình MCP, gỡ plugin trong `%USERPROFILE%\.gemini\config\plugins\bamallow` (dọn luôn `telegravity` cũ nếu rỗng), xóa `.env`, log, `_remote_uploads`, `_inspect_output` và `.venv`. Nó cũng hỏi thêm bạn có muốn tự khởi động lại Antigravity để xóa sạch **BamAllow** khỏi giao diện luôn không.
+
+Nếu chỉ muốn gỡ bằng CLI hoặc giữ lại file `.env` để hôm nào lười lại cài tiếp:
+
+```powershell
+uv run --no-sync agy-remote uninstall --keep-env
+```
+
+Hỗ trợ thêm cờ `-y` (bỏ qua hỏi xác nhận) và `--restart-clean` (khởi động lại Antigravity không mở cổng CDP). Xong xuôi, thư mục mã nguồn repo vẫn được giữ nguyên - muốn bay màu luôn thì xóa tay thư mục `BamAllow` là sạch bóng.
 
 ---
 

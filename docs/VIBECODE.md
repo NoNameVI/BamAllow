@@ -10,4 +10,4 @@
 3. Trong lúc chờ Bot gửi tin về điện thoại, hãy giữ tinh thần thép: đọc kỹ nội dung lệnh ở thẻ `[CONFIRM]` trước khi bấm `Chọn 1`, đừng nhắm mắt bấm bừa như bấm Accept Terms of Service :))).
 4. Nếu có bug xảy ra lúc đang nằm trên giường: hãy uống một ngụm nước lạnh, lết dậy mở terminal lên chạy `.\start_remote.bat`, và đổ lỗi cho trọng lực.
 
-[Quay lại README](./README.md)
+[Quay lại README](../README.md)

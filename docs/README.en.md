@@ -1,8 +1,8 @@
 # BamAllow - Tap Allow for your Agent from bed via Telegram
 
-![Python](https://img.shields.io/badge/Python-3.12%2B-blue?style=flat-square) ![Platform](https://img.shields.io/badge/Platform-Windows-brightgreen?style=flat-square) [![License](https://img.shields.io/badge/License-MIT-yellow?style=flat-square)](./LICENSE) [![VibeCode](https://img.shields.io/badge/VibeCode-detected-ff69b4?style=flat-square)](./VIBECODE.en.md)
+![Python](https://img.shields.io/badge/Python-3.12%2B-blue?style=flat-square) ![Platform](https://img.shields.io/badge/Platform-Windows-brightgreen?style=flat-square) [![License](https://img.shields.io/badge/License-MIT-yellow?style=flat-square)](../LICENSE) [![VibeCode](https://img.shields.io/badge/VibeCode-detected-ff69b4?style=flat-square)](./VIBECODE.en.md)
 
-Languages: [Tiếng Việt](./README.md) · **English**
+Languages: [Tiếng Việt](../README.md) · **English**
 
 Hey folks. This is a remote bridge connecting **Google Antigravity 2.0 Desktop** on Windows to a **Telegram Bot**, talking over Chrome DevTools Protocol locally on `127.0.0.1:9222`.
 
@@ -84,7 +84,7 @@ Once setup finishes, open **Plugins** in Antigravity and enable **BamAllow**, th
 - **Normal Desktop shortcut:** Leaves the CDP port closed by default (your shortcuts are never modified).
 - **Port collision guard:** If another app already holds `CDP_PORT` on `127.0.0.1`, the UI warns you and blocks toggling instead of faking ON.
 
-![BamAllow on Antigravity sidebar](./docs/assets/sidebar-plugin.png) ![BamAllow ON/OFF switch UI](./docs/assets/toggle-switch.jpg)
+![BamAllow on Antigravity sidebar](./assets/sidebar-plugin.png) ![BamAllow ON/OFF switch UI](./assets/toggle-switch.jpg)
 
 ---
 
@@ -104,6 +104,28 @@ Once setup finishes, open **Plugins** in Antigravity and enable **BamAllow**, th
 
 ---
 
+## 1-Step Uninstall
+
+If one fine day you decide to walk back to your keyboard and click Allow yourself, do not just remove the plugin inside Antigravity's **Plugins** page - that leaves the background Bot running along with `.env`, `.venv`, and logs.
+
+Double-click [uninstall.bat](../uninstall.bat) (or run it from PowerShell inside the repo folder):
+
+```powershell
+.\uninstall.bat
+```
+
+It asks for confirmation and cleans up end-to-end: stops the Telegram Bot and MCP process, removes `%USERPROFILE%\.gemini\config\plugins\bamallow` (plus any empty legacy `telegravity` folder), and deletes `.env`, logs, `_remote_uploads`, `_inspect_output`, and `.venv`. It also asks if you want to restart Antigravity cleanly to clear **BamAllow** from the UI cache immediately.
+
+To uninstall via CLI and keep your `.env` for later:
+
+```powershell
+uv run --no-sync agy-remote uninstall --keep-env
+```
+
+Optional flags: `-y` (skip confirmation) and `--restart-clean` (restart Antigravity without CDP). The source repository folder itself is left untouched - delete the `BamAllow` folder manually afterward if you want it completely gone.
+
+---
+
 ## License
 
-MIT License - see [LICENSE](./LICENSE) for details.
+MIT License - see [LICENSE](../LICENSE) for details.
