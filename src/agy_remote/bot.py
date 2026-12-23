@@ -74,6 +74,9 @@ class RemoteBotApp:
         self._notify_chat_id: int = next(iter(sorted(self.allowed_user_ids)))
         self._seen_approvals: OrderedDict[str, tuple[list[str], dict[str, float] | None]] = OrderedDict()
         self._active_approval_fp: str | None = None
+        self.approval_lock = asyncio.Lock()
+        self.approval_retry_at = 0.0
+        self.approval_failures = 0
         self._nav_tokens: OrderedDict[str, Any] = OrderedDict()
         self._media_groups: dict[tuple[int, str], dict[str, Any]] = {}
         self._watcher_task: asyncio.Task[None] | None = None
@@ -91,13 +94,18 @@ class RemoteBotApp:
         self._seen_approvals[approval.fingerprint] = (list(approval.buttons), approval.clip_rect)
         while len(self._seen_approvals) > 30:
             self._seen_approvals.popitem(last=False)
-        if approval.fingerprint == self._active_approval_fp:
-            return False
-        self._active_approval_fp = approval.fingerprint
-        return True
+        return approval.fingerprint != self._active_approval_fp
+
+    def mark_approval_notified(self, fingerprint: str) -> None:
+        self._active_approval_fp = fingerprint
+        self.approval_retry_at = 0.0
+        self.approval_failures = 0
 
     def clear_active_approval(self) -> None:
         self._active_approval_fp = None
+
+    def forget_approval(self, fingerprint: str) -> None:
+        self._seen_approvals.pop(fingerprint, None)
 
     def get_approval_record(
         self,

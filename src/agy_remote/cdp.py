@@ -171,16 +171,43 @@ class AsyncCDPClient:
             target = self.pick_target(targets)
             session = await self._ensure_session()
             logger.info("Connecting to CDP target: %r (%s)", target.title, target.url)
-            self._ws = await session.ws_connect(
-                target.ws_url,
-                max_msg_size=64 * 1024 * 1024,
-                heartbeat=20.0,
-            )
+            try:
+                ws = await session.ws_connect(
+                    target.ws_url,
+                    max_msg_size=64 * 1024 * 1024,
+                    heartbeat=20.0,
+                )
+                self._ws = ws
+                self._reader_task = asyncio.create_task(self._read_loop(), name="cdp-reader")
+                for method in ("Runtime.enable", "Page.enable"):
+                    self._raise_on_error(method, await self._request(ws, method, {}))
+            except (CDPError, aiohttp.ClientError, asyncio.TimeoutError, OSError) as exc:
+                await self._disconnect_ws_only()
+                raise CDPError(f"CDP handshake with {target.title!r} failed: {exc!r}") from exc
             self._target = target
-            self._reader_task = asyncio.create_task(self._read_loop(), name="cdp-reader")
-            await self.send("Runtime.enable", {})
-            await self.send("Page.enable", {})
             return target
+
+    async def _request(
+        self,
+        ws: aiohttp.ClientWebSocketResponse,
+        method: str,
+        params: dict[str, Any],
+    ) -> dict[str, Any]:
+        self._next_id += 1
+        msg_id = self._next_id
+        fut: asyncio.Future[dict[str, Any]] = asyncio.get_running_loop().create_future()
+        self._pending[msg_id] = fut
+        try:
+            await ws.send_json({"id": msg_id, "method": method, "params": params})
+            return await asyncio.wait_for(fut, timeout=self.request_timeout)
+        finally:
+            self._pending.pop(msg_id, None)
+
+    @staticmethod
+    def _raise_on_error(method: str, response: dict[str, Any]) -> None:
+        if "error" in response:
+            err = response["error"]
+            raise CDPError(f"CDP {method} error {err.get('code')}: {err.get('message')}")
 
     async def _read_loop(self) -> None:
         ws = self._ws
@@ -261,26 +288,16 @@ class AsyncCDPClient:
                     continue
                 raise CDPError("CDP WebSocket is closed.")
 
-            self._next_id += 1
-            msg_id = self._next_id
-            loop = asyncio.get_running_loop()
-            fut: asyncio.Future[dict[str, Any]] = loop.create_future()
-            self._pending[msg_id] = fut
-
             try:
-                await ws.send_json({"id": msg_id, "method": method, "params": params or {}})
-                response = await asyncio.wait_for(fut, timeout=self.request_timeout)
+                response = await self._request(ws, method, params or {})
             except (CDPError, aiohttp.ClientError, asyncio.TimeoutError, ConnectionError) as exc:
-                self._pending.pop(msg_id, None)
                 await self._disconnect_ws_only()
                 if attempt == 0 and retry:
                     logger.info("Retrying CDP command %s after reconnect...", method)
                     continue
                 raise CDPError(f"CDP command {method} failed: {exc}") from exc
 
-            if "error" in response:
-                err = response["error"]
-                raise CDPError(f"CDP {method} error {err.get('code')}: {err.get('message')}")
+            self._raise_on_error(method, response)
             return response.get("result", {})
 
         raise CDPError(f"CDP command {method} failed after retry.")
@@ -357,6 +374,7 @@ class AsyncCDPClient:
         await self.send(
             "Input.dispatchMouseEvent",
             {"type": "mouseMoved", "x": px, "y": py, "button": "none"},
+            retry=False,
         )
         await asyncio.sleep(0.03)
         await self.send(
@@ -369,6 +387,7 @@ class AsyncCDPClient:
                 "buttons": 1,
                 "clickCount": 1,
             },
+            retry=False,
         )
         await asyncio.sleep(0.03)
         await self.send(
@@ -381,6 +400,7 @@ class AsyncCDPClient:
                 "buttons": 0,
                 "clickCount": 1,
             },
+            retry=False,
         )
 
     async def hover_at(self, x: float, y: float) -> None:

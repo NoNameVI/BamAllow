@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING
 
 from aiogram import F
 from aiogram.enums import ParseMode
-from aiogram.exceptions import TelegramBadRequest
+from aiogram.exceptions import TelegramAPIError, TelegramBadRequest
 from aiogram.filters import Command
 from aiogram.types import BufferedInputFile, CallbackQuery, InlineKeyboardMarkup, Message
 from aiogram.utils.keyboard import InlineKeyboardBuilder
@@ -82,7 +82,7 @@ async def build_status_view(app: RemoteBotApp) -> tuple[str, InlineKeyboardMarku
 
 
 async def safe_edit_status(status_msg: Message, text: str, *, running: bool) -> None:
-    with contextlib.suppress(TelegramBadRequest):
+    with contextlib.suppress(TelegramAPIError):
         await status_msg.edit_text(text, reply_markup=build_status_keyboard(running=running))
 
 
@@ -214,7 +214,7 @@ async def execute_turn(
         elif elapsed >= 12.0:
             break
 
-    with contextlib.suppress(TelegramBadRequest):
+    with contextlib.suppress(TelegramAPIError):
         await status_msg.delete()
     await deliver_final_response(app, chat_id, latest_state, before)
 

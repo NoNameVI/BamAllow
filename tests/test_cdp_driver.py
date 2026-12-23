@@ -142,6 +142,11 @@ async def test_list_targets_wraps_timeout_and_invalid_json_as_cdp_error(monkeypa
 
 
 async def test_get_state_send_prompt_and_approval_flow() -> None:
+    card = {
+        "prompt_text": "Allow run echo hello command?\necho hello",
+        "buttons": ["1. Yes, allow this time", "Skip"],
+        "clip_rect": {"x": 450, "y": 510, "width": 780, "height": 290},
+    }
     fake = FakeCDPTransport(
         eval_responses=[
             {
@@ -151,15 +156,17 @@ async def test_get_state_send_prompt_and_approval_flow() -> None:
                 "last_response": "Draft reply",
                 "response_count": 2,
                 "has_chat_input": True,
-                "approval": {
-                    "prompt_text": "Allow run echo hello command?\necho hello",
-                    "buttons": ["1. Yes, allow this time", "Skip"],
-                    "clip_rect": {"x": 450, "y": 510, "width": 780, "height": 290},
-                },
+                "approval": card,
             },
             {"ok": True},
             {"x": 1190, "y": 840},
-            {"option_pos": {"x": 520, "y": 625}, "submit_pos": {"x": 1180, "y": 762}},
+            {"approval": card, "needs_submit": True, "target_pos": {"x": 520, "y": 625}, "submit_pos": None},
+            {
+                "approval": card,
+                "needs_submit": True,
+                "target_pos": {"x": 520, "y": 625},
+                "submit_pos": {"x": 1180, "y": 762},
+            },
             {"page_title": "Antigravity", "is_running": True, "approval": None},
         ]
     )
@@ -173,7 +180,8 @@ async def test_get_state_send_prompt_and_approval_flow() -> None:
     assert fake.inserted_texts == ["Hello"]
     assert fake.clicks[0] == (1190.0, 840.0)
 
-    assert await driver.click_approval_button("1. Yes, allow this time") is True
+    fingerprint = state.approval.fingerprint
+    assert await driver.click_approval_button(fingerprint, "1. Yes, allow this time") == "clicked"
     assert fake.clicks[1:3] == [(520.0, 625.0), (1180.0, 762.0)]
     assert await driver.verify_approval_cleared(state.approval.fingerprint, attempts=2) is True
 

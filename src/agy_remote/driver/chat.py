@@ -9,6 +9,7 @@ from agy_remote.cdp import CDPError, CDPTransport
 from agy_remote.config import SelectorConfig
 from agy_remote.driver.approval import (
     APPROVAL_DETECT_JS,
+    ApprovalClickResult,
     click_approval_action,
     parse_approval_payload,
 )
@@ -199,8 +200,8 @@ class AntigravityDriver:
             return True
         return False
 
-    async def click_approval_button(self, label: str) -> bool:
-        return await click_approval_action(self.cdp, self.selectors, label)
+    async def click_approval_button(self, fingerprint: str, label: str) -> ApprovalClickResult:
+        return await click_approval_action(self.cdp, self.selectors, fingerprint, label)
 
     async def verify_approval_cleared(self, fingerprint: str, *, attempts: int = 4) -> bool:
         for _ in range(attempts):

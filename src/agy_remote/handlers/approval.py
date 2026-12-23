@@ -3,16 +3,17 @@ from __future__ import annotations
 import contextlib
 import html
 import logging
+import time
 from typing import TYPE_CHECKING
 
 from aiogram import F
-from aiogram.exceptions import TelegramBadRequest
+from aiogram.exceptions import TelegramAPIError, TelegramBadRequest, TelegramRetryAfter
 from aiogram.types import BufferedInputFile, CallbackQuery, InlineKeyboardMarkup
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
 from agy_remote.cdp import CDPError
 from agy_remote.driver import ApprovalPrompt
-from agy_remote.formatting import format_approval_html
+from agy_remote.formatting import build_approval_message
 
 if TYPE_CHECKING:
     from agy_remote.bot import RemoteBotApp
@@ -73,9 +74,33 @@ async def maybe_notify_approval(
         return
     if not app.remember_approval(approval):
         return
-    text = format_approval_html(approval.prompt_text, approval.buttons)
+    if time.monotonic() < app.approval_retry_at:
+        return
+    text, truncated = build_approval_message(
+        approval.prompt_text,
+        approval.buttons,
+        prompt_missing=approval.prompt_missing,
+    )
     kb = build_approval_keyboard(approval)
-    await app.bot.send_message(chat_id, text, reply_markup=kb)
+    try:
+        await app.bot.send_message(chat_id, text, reply_markup=kb)
+    except Exception as exc:
+        app.approval_failures += 1
+        delay = min(30.0, 2.0 ** min(app.approval_failures, 5))
+        if isinstance(exc, TelegramRetryAfter):
+            delay = float(exc.retry_after)
+        app.approval_retry_at = time.monotonic() + delay
+        logger.warning("Approval notification failed, retrying in %.0fs: %s", delay, exc)
+        return
+    app.mark_approval_notified(approval.fingerprint)
+
+    if truncated:
+        full = "\n\n".join([approval.prompt_text, *approval.buttons])
+        doc = BufferedInputFile(full.encode("utf-8", "replace"), filename="approval.txt")
+        try:
+            await app.bot.send_document(chat_id, document=doc, caption="Toàn văn yêu cầu duyệt")
+        except Exception as exc:
+            logger.warning("Could not send full approval text: %s", exc)
 
 
 def register_approval_handlers(app: RemoteBotApp) -> None:
@@ -84,7 +109,10 @@ def register_approval_handlers(app: RemoteBotApp) -> None:
         if len(parts) != 3:
             await query.answer("Dữ liệu nút không hợp lệ.", show_alert=True)
             return
-        _, fingerprint, raw_idx = parts
+        async with app.approval_lock:
+            await _approve(query, parts[1], parts[2])
+
+    async def _approve(query: CallbackQuery, fingerprint: str, raw_idx: str) -> None:
         cached = app.get_approval_record(fingerprint)
         label: str | None = None
         if cached is not None:
@@ -98,37 +126,52 @@ def register_approval_handlers(app: RemoteBotApp) -> None:
             await query.answer("Thẻ xác nhận đã hết hạn.", show_alert=True)
             return
 
-        await query.answer(f"Đang gửi: {label[:32]}")
+        with contextlib.suppress(TelegramAPIError):
+            await query.answer(f"Đang gửi: {label[:32]}")
+        shown = html.escape(label[:300])
         try:
-            clicked = await app.driver.click_approval_button(label)
+            result = await app.driver.click_approval_button(fingerprint, label)
         except CDPError as exc:
             if query.message:
                 await query.message.answer(
-                    f"[ERR] Lỗi CDP khi duyệt: <code>{html.escape(str(exc))}</code>"
+                    f"[ERR] Lỗi CDP khi duyệt, chưa chắc đã bấm. Kiểm tra /shot: "
+                    f"<code>{html.escape(str(exc))}</code>"
                 )
             return
 
-        if not clicked:
+        if result == "stale":
+            app.forget_approval(fingerprint)
+            app.clear_active_approval()
+            if query.message:
+                with contextlib.suppress(TelegramBadRequest):
+                    await query.message.edit_reply_markup(reply_markup=None)
+                await query.message.answer(
+                    "[WARN] Thẻ này đã cũ, màn hình không còn đúng yêu cầu đó. "
+                    "<b>Chưa bấm gì cả.</b> Nếu còn yêu cầu khác, bot sẽ gửi thẻ mới."
+                )
+            return
+
+        if result == "unconfirmed":
             if query.message:
                 await query.message.answer(
-                    f"[WARN] Không còn thấy nút '{html.escape(label)}' trên màn hình — thử /shot."
+                    f"[WARN] Đã chọn '{shown}' nhưng chưa bấm Submit được hoặc thẻ vừa thay đổi. Kiểm tra /shot."
                 )
             return
 
         cleared = await app.driver.verify_approval_cleared(fingerprint)
         if cleared:
+            app.forget_approval(fingerprint)
             app.clear_active_approval()
             if query.message:
                 with contextlib.suppress(TelegramBadRequest):
                     await query.message.edit_text(
-                        f"[OK] Đã chọn: <b>{html.escape(label)}</b>",
+                        f"[OK] Đã chọn: <b>{shown}</b>",
                         reply_markup=None,
                     )
-        else:
-            if query.message:
-                await query.message.answer(
-                    f"[WARN] Đã bấm '{html.escape(label)}' nhưng thẻ xác nhận vẫn còn — thử bấm lại hoặc /shot."
-                )
+        elif query.message:
+            await query.message.answer(
+                f"[WARN] Đã bấm '{shown}' nhưng thẻ xác nhận vẫn còn. Thử bấm lại hoặc /shot."
+            )
 
     async def cb_approval_photo(query: CallbackQuery) -> None:
         parts = (query.data or "").split(":")
@@ -136,11 +179,13 @@ def register_approval_handlers(app: RemoteBotApp) -> None:
             await query.answer("Nút không hợp lệ.", show_alert=True)
             return
         fingerprint = parts[1]
-        cached = app.get_approval_record(fingerprint)
-        clip = cached[1] if cached is not None else None
-        await query.answer("Đang chụp ảnh gốc...")
         try:
-            png = await app.driver.screenshot(clip=clip)
+            live = (await app.driver.get_state()).approval
+            if live is None or live.fingerprint != fingerprint:
+                await query.answer("Thẻ này đã cũ, màn hình đang hiện nội dung khác.", show_alert=True)
+                return
+            await query.answer("Đang chụp ảnh gốc...")
+            png = await app.driver.screenshot(clip=live.clip_rect)
             photo = BufferedInputFile(png, filename="confirm.png")
             await app.bot.send_photo(query.message.chat.id, photo=photo, caption="[CONFIRM] Ảnh gốc")
         except CDPError as exc:

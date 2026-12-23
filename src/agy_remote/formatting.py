@@ -91,28 +91,67 @@ def format_status_html(
     return "\n".join(lines)
 
 
-def format_approval_html(prompt_text: str, buttons: list[str]) -> str:
-    raw = prompt_text.strip()
-    parts: list[str] = []
-    if not raw:
-        parts.append("<b>[CONFIRM] Antigravity cần xác nhận</b>")
-    else:
-        lines = [ln.strip() for ln in raw.splitlines() if ln.strip()]
-        header = lines[0][:240]
-        body = "\n".join(lines[1:])[:1800].strip()
-        if body:
-            parts.append(f"<b>[CONFIRM] {html.escape(header)}</b>\n\n<pre>{html.escape(body)}</pre>")
-        else:
-            parts.append(f"<b>[CONFIRM]</b>\n<pre>{html.escape(header[:1200])}</pre>")
+def _utf16_len(text: str) -> int:
+    return len(text.encode("utf-16-le", "replace")) // 2
 
+
+def _cut_middle(text: str, limit: int) -> tuple[str, bool]:
+    if len(text) <= limit:
+        return text, False
+    head = limit * 3 // 5
+    tail = limit - head
+    dropped = len(text) - limit
+    return f"{text[:head]}\n[... ĐÃ CẮT {dropped} KÝ TỰ ...]\n{text[-tail:]}", True
+
+
+def build_approval_message(
+    prompt_text: str,
+    buttons: list[str],
+    *,
+    prompt_missing: bool = False,
+) -> tuple[str, bool]:
+    text, truncated = "", False
+    for limit in (1800, 900, 300):
+        text, truncated = _render_approval(prompt_text, buttons, limit, prompt_missing)
+        if _utf16_len(text) <= 4000:
+            break
+    return text, truncated
+
+
+def _render_approval(
+    prompt_text: str,
+    buttons: list[str],
+    limit: int,
+    prompt_missing: bool,
+) -> tuple[str, bool]:
+    lines = [ln.rstrip() for ln in prompt_text.strip().splitlines() if ln.strip()]
+    title = "Antigravity cần xác nhận"
+    if len(lines) > 1 and len(lines[0]) <= 240:
+        title = lines.pop(0)
+    body, truncated = _cut_middle("\n".join(lines), limit)
+
+    choices = [b.strip() for b in buttons if b.strip() and b.strip().lower() != "skip"]
+    per_choice = max(80, limit * 2 // 3 // max(1, len(choices)))
     option_lines: list[str] = []
-    for btn in buttons:
-        clean = btn.strip()
-        if not clean or clean.lower() == "skip":
-            continue
-        option_lines.append(html.escape(clean[:320]))
+    for choice in choices:
+        shown, cut = _cut_middle(choice, per_choice)
+        truncated = truncated or cut
+        option_lines.append(html.escape(shown))
 
+    parts = [f"<b>[CONFIRM] {html.escape(title)}</b>"]
+    if prompt_missing:
+        parts.append("<b>[WARN] Không đọc được nội dung lệnh. Xem Ảnh gốc hoặc /shot trước khi duyệt.</b>")
+    if truncated:
+        parts.append(
+            "<b>[WARN] Nội dung quá dài nên đã bị cắt. Đọc toàn văn trong approval.txt trước khi duyệt; "
+            "nếu không thấy tệp, hãy xem trên máy.</b>"
+        )
+    if body:
+        parts.append(f"<pre>{html.escape(body)}</pre>")
     if option_lines:
         parts.append("<b>Lựa chọn:</b>\n" + "\n".join(option_lines))
+    return "\n\n".join(parts), truncated
 
-    return "\n\n".join(parts)[:3900]
+
+def format_approval_html(prompt_text: str, buttons: list[str]) -> str:
+    return build_approval_message(prompt_text, buttons)[0]

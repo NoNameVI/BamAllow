@@ -9,6 +9,7 @@ class ApprovalPrompt:
     prompt_text: str
     buttons: list[str]
     clip_rect: dict[str, float] | None = None
+    prompt_missing: bool = False
 
 
 @dataclass(slots=True)
